@@ -18,7 +18,6 @@ package org.tabletest.parser;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
-import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -29,7 +28,6 @@ import static java.util.Collections.emptyList;
 import static java.util.Collections.singletonList;
 import static java.util.Collections.unmodifiableList;
 import static java.util.Collections.unmodifiableMap;
-import static java.util.Collections.unmodifiableSet;
 
 /**
  * Represents the result of a parsing operation.
@@ -147,7 +145,8 @@ public interface ParseResult {
         }
 
         /**
-         * Collects captured values into a set, retaining capture order. Null values are not allowed.
+         * Collects captured values into a set as written: every value in capture order, a repeated
+         * value kept. Null values are not allowed.
          *
          * @throws TableTestParseException if any of the captured values are null
          */
@@ -155,8 +154,7 @@ public interface ParseResult {
             if (captures.stream().anyMatch(Objects::isNull)) {
                 throw new TableTestParseException("Cannot collect null values to set: " + captures);
             }
-            Set<Object> set = new LinkedHashSet<>(captures);
-            return new Success(consumed, rest, singletonList(unmodifiableSet(set)));
+            return new Success(consumed, rest, singletonList(new WrittenSet(captures)));
         }
 
         /**

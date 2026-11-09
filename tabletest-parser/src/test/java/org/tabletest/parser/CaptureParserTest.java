@@ -4,7 +4,6 @@ import org.junit.jupiter.api.Test;
 
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
 
 import static org.tabletest.parser.CaptureParser.captureQuoted;
 import static org.tabletest.parser.CaptureParser.captureUnquoted;
@@ -21,7 +20,6 @@ import static org.tabletest.parser.StringValue.singleQuoted;
 import static org.tabletest.parser.StringValue.unquoted;
 import static java.util.Collections.emptyList;
 import static java.util.Collections.emptyMap;
-import static java.util.Collections.emptySet;
 import static java.util.Collections.singletonList;
 import static org.junit.jupiter.api.Assertions.assertAll;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -127,17 +125,17 @@ class CaptureParserTest {
         assertAll(
             () -> assertParseSuccess(
                 "",
-                List.of(Set.of(singleQuoted("1"), singleQuoted("2"), singleQuoted("3"))),
-                collectToSet(zeroOrMore(captureQuoted(DIGIT, '\''))).parse("123")
+                List.of(new WrittenSet(List.of(singleQuoted("1"), singleQuoted("2"), singleQuoted("1")))),
+                collectToSet(zeroOrMore(captureQuoted(DIGIT, '\''))).parse("121")
             ),
             () -> assertParseSuccess(
                 "",
-                List.of(emptySet()),
+                List.of(new WrittenSet(emptyList())),
                 collectToSet(zeroOrMore(captureQuoted(DIGIT, '\''))).parse("")
             ),
             () -> assertParseSuccess(
                 "",
-                List.of(Set.of(singleQuoted(""))),
+                List.of(new WrittenSet(List.of(singleQuoted("")))),
                 collectToSet(captureQuoted(zeroOrMore(DIGIT), '\'')).parse("")
             ),
             () -> assertThrows(

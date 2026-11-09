@@ -22,7 +22,6 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
-import java.util.Set;
 
 import static java.util.stream.Collectors.toList;
 
@@ -51,7 +50,9 @@ public class TableParser {
      * Parses input string in TableTest format into a Table representation.
      *
      * @param input      string to parse
-     * @param keepQuotes if true, preserves original quotes in string values; if false, unwraps quotes
+     * @param keepQuotes if true, keeps the written form, as a formatter needs it: string values keep
+     *                   their quotes, and a set is a {@link WrittenSet} with every element as written;
+     *                   if false, unwraps quotes, and a set holds each value once
      * @return Table with parsed rows (first valid row as header)
      * @throws NullPointerException    if input is null
      * @throws TableTestParseException if input contains no table rows
@@ -87,7 +88,7 @@ public class TableParser {
             return keepQuotes ? sv.withQuotes() : sv.value();
         }
         if (value instanceof List) return unwrapList((List<?>) value, keepQuotes);
-        if (value instanceof Set) return unwrapSet((Set<?>) value, keepQuotes);
+        if (value instanceof WrittenSet) return unwrapSet((WrittenSet) value, keepQuotes);
         if (value instanceof Map) return unwrapMap((Map<?, ?>) value, keepQuotes);
         return value;
     }
@@ -96,10 +97,10 @@ public class TableParser {
         return list.stream().map(v -> unwrapValue(v, keepQuotes)).collect(toList());
     }
 
-    private static LinkedHashSet<Object> unwrapSet(Set<?> set, boolean keepQuotes) {
-        return set.stream()
-            .map(v -> unwrapValue(v, keepQuotes))
-            .collect(LinkedHashSet::new, Set::add, Set::addAll);
+    /** A set as written when keeping quotes, for a formatter; otherwise each value once. */
+    private static Object unwrapSet(WrittenSet set, boolean keepQuotes) {
+        List<Object> elements = unwrapList(set.elements(), keepQuotes);
+        return keepQuotes ? new WrittenSet(elements) : new LinkedHashSet<>(elements);
     }
 
     private static LinkedHashMap<Object, Object> unwrapMap(Map<?, ?> map, boolean keepQuotes) {

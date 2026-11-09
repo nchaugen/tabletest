@@ -6,7 +6,6 @@ import org.tabletest.parser.ParseResult.Success;
 
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
 
 import static java.util.Collections.singletonList;
 import static org.junit.jupiter.api.Assertions.assertAll;
@@ -138,13 +137,16 @@ class ParseResultTest {
         }
 
         @Test
-        void capturesCanBeCollectedToImmutableInsertionOrderSet() {
-            ParseResult result = success("capture1-capture2", "", List.of("capture1", "capture2"))
+        void capturesCanBeCollectedToASetAsWritten() {
+            ParseResult result = success("capture1-capture2-capture1", "", List.of("capture1", "capture2", "capture1"))
                 .collectCapturesToSet();
 
-            assertEquals(List.of(Set.of("capture1", "capture2")), result.captures());
+            assertEquals(List.of(new WrittenSet(List.of("capture1", "capture2", "capture1"))), result.captures());
             assertThrows(UnsupportedOperationException.class, () -> result.captures().add("more"));
-            assertEquals("[[capture1, capture2]]", result.captures().toString());
+            assertThrows(
+                UnsupportedOperationException.class,
+                () -> ((WrittenSet) result.captures().get(0)).elements().add("more")
+            );
         }
 
         @Test
@@ -173,7 +175,7 @@ class ParseResultTest {
                 success("", "", List.of()).collectCapturesToList().captures()
             );
             assertEquals(
-                List.of(Set.of()),
+                List.of(new WrittenSet(List.of())),
                 success("", "", List.of()).collectCapturesToSet().captures()
             );
             assertEquals(

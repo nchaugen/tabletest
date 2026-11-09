@@ -240,9 +240,6 @@ public class ValueGrammarTest {
         List with unquoted string         | '[a]'             | [a]                | [a]               | java.util.List
         List with double quoted string    | '["a"]'           | [a]                | ['"a"']           | java.util.List
         List with single quoted string    | "['a']"           | [a]                | ["'a'"]           | java.util.List
-        Set with unquoted string          | '{a}'             | {a}                | {a}               | java.util.Set
-        Set with double quoted string     | '{"a"}'           | {a}                | {'"a"'}           | java.util.Set
-        Set with single quoted string     | "{'a'}"           | {a}                | {"'a'"}           | java.util.Set
         Map with unquoted string          | '[a: a]'          | [a: a]             | [a: a]            | java.util.Map
         Map with double quoted string     | '[a: "a"]'        | [a: a]             | [a: '"a"']        | java.util.Map
         Map with single quoted string     | "[a: 'a']"        | [a: a]             | [a: "'a'"]        | java.util.Map
@@ -267,6 +264,31 @@ public class ValueGrammarTest {
     }
 
     /** The value the parser captures from this cell text, in the mode asked for. */
+    @DisplayName("Keeps every written set element when keeping quotes")
+    @Description("""
+            Keeping quotes is the mode for a formatter, which must keep the author's text. In that
+            mode a set comes back as a WrittenSet: each element as written, in order, with a
+            repeated element kept. Without kept quotes a set holds each value once, whatever its
+            quoting.
+            """)
+    @TableTest("""
+        Scenario                            | Input       | Discarding quotes? | Keeping quotes?
+        Set with unquoted string            | '{a}'       | {a}                | [a]
+        Set with double quoted string       | '{"a"}'     | {a}                | ['"a"']
+        Set with single quoted string       | "{'a'}"     | {a}                | ["'a'"]
+        Repeated element                    | '{a, a, b}' | {a, b}             | [a, a, b]
+        Repeated element in another quoting | "{a, 'a'}"  | {a}                | [a, "'a'"]
+        Empty set                           | '{}'        | {}                 | []
+        """)
+    void keepsEveryWrittenSetElementWhenKeepingQuotes(
+        String input,
+        Set<Object> discardingQuotes,
+        List<Object> keepingQuotes
+    ) {
+        assertEquals(discardingQuotes, capturedFrom(input, false));
+        assertEquals(new WrittenSet(keepingQuotes), capturedFrom(input, true));
+    }
+
     private static Object capturedFrom(String input, boolean keepQuotes) {
         return TableParser.parse("Scenario | Input\nString value | " + input, keepQuotes).row(0).value(1);
     }
