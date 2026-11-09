@@ -2,6 +2,7 @@
 
 ## [Unreleased]
 ### Fixed
+- Control characters such as vertical tab now count as whitespace everywhere, not only when trimming a value: a comment line can be indented with one, and one before or after a quoted value or a list no longer turns the cell into text or a parse error
 - A missing `@TableTest(resource = ...)` file now fails with a `TableTestException` naming the file and where it was searched, instead of a raw `NullPointerException`
 ### Documented
 - The iteration order of a `List`, `Set`, or `Map` parameter is the order written in the cell — stated in USERGUIDE.md and published as a specification rule

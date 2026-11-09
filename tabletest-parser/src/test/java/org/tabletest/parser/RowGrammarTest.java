@@ -28,14 +28,14 @@ public class RowGrammarTest {
             three fields, in place of two rows with one expectation between them.
             """)
     @TableTest("""
-        Scenario                     | Row                            | Fields?
-        No pipe at all               | a                              | "[a]"
-        One pipe                     | "a | b"                        | "[a, b]"
-        Spaced or unspaced pipes     | {"a | b | c", "a|b|c"}         | "[a, b, c]"
-        A trailing pipe              | "a | b |"                      | "[a, b, null]"
-        A leading pipe               | "| a | b"                      | "[null, a, b]"
-        An empty field between pipes | "a | | c"                      | "[a, null, c]"
-        Nothing but pipes            | "|||"                          | "[null, null, null, null]"
+        Scenario                     | Row                    | Fields?
+        No pipe at all               | a                      | "[a]"
+        One pipe                     | "a | b"                | "[a, b]"
+        Spaced or unspaced pipes     | {"a | b | c", "a|b|c"} | "[a, b, c]"
+        A trailing pipe              | "a | b |"              | "[a, b, null]"
+        A leading pipe               | "| a | b"              | "[null, a, b]"
+        An empty field between pipes | "a | | c"              | "[a, null, c]"
+        Nothing but pipes            | "|||"                  | "[null, null, null, null]"
         """)
     void shouldDivideRowIntoFields(String row, String fields) {
         assertEquals(fields, TableParser.parse("Field\n" + row).row(0).values().toString());
@@ -50,6 +50,37 @@ public class RowGrammarTest {
         """)
     void shouldKeepPipeInsideQuotedField(String row, String fields) {
         assertEquals(fields, TableParser.parse("Field\n" + row).row(0).values().toString());
+    }
+
+    @DisplayName("Treats every control character as whitespace")
+    @Description("""
+            Whitespace is every character from U+0000 to U+0020, not only space and tab. The
+            parser removes it around a field and around a list, set, or map element. Quote a
+            value to keep a control character at its start or end.
+
+            A cell cannot hold a control character, so ␋ in these rows stands for a vertical tab
+            (U+000B) and ␀ stands for NUL (U+0000).
+            """)
+    @TableTest("""
+        Scenario                | Row      | Fields?
+        Before a quoted value   | "␋'x'"   | "[x]"
+        After a quoted value    | "'x'␋"   | "[x]"
+        Before a list           | "␋[x]"   | "[[x]]"
+        Before a quoted element | "[␋'x']" | "[[x]]"
+        After a quoted element  | "['x'␋]" | "[[x]]"
+        At the end of a value   | "x␀"     | "[x]"
+        The whole field         | "a | ␋"  | "[a, null]"
+        Inside a quoted value   | "'␋x'"   | "[␋x]"
+        """)
+    void shouldTreatControlCharactersAsWhitespace(String row, String fields) {
+        assertEquals(
+            withControlCharacters(fields),
+            TableParser.parse("Field\n" + withControlCharacters(row)).row(0).values().toString()
+        );
+    }
+
+    private static String withControlCharacters(String text) {
+        return text.replace('␋', '\u000B').replace('␀', '\u0000');
     }
 
     @DisplayName("Refuses an unquoted pipe inside a list, set, or map")

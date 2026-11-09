@@ -116,6 +116,12 @@ public class TableStructureTest {
     }
 
     @Test
+    void shouldIgnoreCommentLineIndentedWithControlCharacter() {
+        Table result = TableParser.parse("a | b\n\u000B// note\n1 | 2");
+        assertEquals(List.of(List.of("1", "2")), dataRowsOf(result));
+    }
+
+    @Test
     void shouldIgnoreLongCommentsWithoutStackOverflow() {
         String longComment = "// " + "x".repeat(20_000);
         Table result = TableParser.parse("a | b\n" + longComment + "\n1 | 2\n");

@@ -77,7 +77,7 @@ The TableTest format supports four types of values: [single values](#single-valu
 ### Single Values
 Single values can appear with or without quotes. Surrounding single (`'`) or double (`"`) quotes are required when the value contains a `|` character, or starts with `[` or `{`. For single values appearing as elements in a list, set, or map (see below), the characters `,`, `:`, `]`, and `}` also make the value require quotes to be successfully parsed.
 
-Whitespace around unquoted values is trimmed. To preserve leading or trailing whitespace, use quotes. Empty values are represented by adjacent quote pairs (`""` or `''`). [Null values](#null-values) are represented by a blank cell.
+Whitespace around unquoted values is trimmed. Whitespace means space, tab, and every other control character from U+0000 to U+0020. To preserve leading or trailing whitespace, use quotes. Empty values are represented by adjacent quote pairs (`""` or `''`). [Null values](#null-values) are represented by a blank cell.
 
 Quote characters cannot be escaped inside quoted values. To include single quotes in a value, use double quotes around it, and vice versa. Quotes only have special meaning at the start of a value, so a value containing both kinds of quotes can be left unquoted when it doesn't otherwise require quoting (e.g. `a'b"c`). An opening quote without a matching closing quote is not an error: the value parses as a literal including the quote character (e.g. `'abc` is the value `'abc`).
 

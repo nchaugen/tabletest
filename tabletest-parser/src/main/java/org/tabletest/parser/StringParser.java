@@ -115,18 +115,25 @@ public class StringParser {
     }
 
     /**
-     * Creates a parser matching one or more whitespace character, including space, tab,
-     * newline, carriage return, or form feed.
+     * Creates a parser matching one or more whitespace characters. Whitespace is every
+     * character from U+0000 to U+0020: space and all control characters, the same set that
+     * {@link String#trim()} removes.
      *
      * @return parser that succeeds if input starts with at least one whitespace character
      */
     public static Parser whitespace() {
-        return atLeast(1, characters(" \t\n\r\f"));
+        return atLeast(1, whitespaceCharacter());
+    }
+
+    private static Parser whitespaceCharacter() {
+        return input -> !input.isEmpty() && input.charAt(0) <= ' '
+                        ? success(input.substring(0, 1), input.substring(1))
+                        : failure(input);
     }
 
     /**
-     * Creates a parser matching zero or more whitespace characters, including space, tab,
-     * newline, carriage return, or form feed.
+     * Creates a parser matching zero or more whitespace characters, as defined by
+     * {@link #whitespace()}.
      *
      * @return parser that succeeds if input starts with any number of whitespace characters
      */
