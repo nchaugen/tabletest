@@ -34,9 +34,13 @@ public final class WrittenSet {
     /**
      * Creates a set as written.
      *
-     * @param elements the elements as written, in order; no element is null
+     * @param elements the elements as written, in order
+     * @throws NullPointerException if an element is null
      */
     public WrittenSet(List<?> elements) {
+        if (elements.stream().anyMatch(Objects::isNull)) {
+            throw new NullPointerException("A written set cannot hold a null element: " + elements);
+        }
         this.elements = Collections.unmodifiableList(new ArrayList<>(elements));
     }
 
