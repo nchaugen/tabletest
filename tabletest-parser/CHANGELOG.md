@@ -1,6 +1,13 @@
 # TableTest Parser Changelog
 
 ## [Unreleased]
+### Added
+- `WrittenSet`: a set as written in a cell, with each element in the order written and a repeated element kept
+### Changed
+- `TableParser.parse(input, true)`, the mode that keeps the written form for a formatter, returns a set as a `WrittenSet` instead of a `Set`, so a formatter no longer drops a repeated element. `TableParser.parse(input)` still returns a `Set` that holds each value once
+- `RowParser.parse` and `CaptureParser.collectToSet` capture a set as a `WrittenSet` instead of a `Set`, in both modes. Code that calls them directly and expects a `Set` must change
+### Fixed
+- Every character from U+0000 to U+0020 counts as whitespace in the grammar, the same set that value trimming removes. Before, only space, tab, LF, CR and FF counted. A comment line can now be indented with a vertical tab, and a control character before or after a quoted value or a list no longer turns the cell into text or a parse error
 
 ## [1.2.1] - 2026-07-18
 ### Changed
