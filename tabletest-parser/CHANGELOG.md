@@ -1,6 +1,8 @@
 # TableTest Parser Changelog
 
 ## [Unreleased]
+
+## [1.3.0] - 2026-11-30
 ### Added
 - `WrittenSet`: a set as written in a cell, with each element in the order written and a repeated element kept
 ### Changed
