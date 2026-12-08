@@ -2,6 +2,7 @@
 
 ## [Unreleased]
 ### Changed
+- Uses tabletest-parser 1.3.0 (was 1.2.1), which brings the control-character fix below
 - Parser: `TableParser.parse(input, true)`, the mode that keeps the written form for a formatter, returns a set as a `WrittenSet` that keeps every element as written, a repeat included, so a formatter no longer drops text. `TableParser.parse(input)` is unchanged
 ### Fixed
 - Control characters such as vertical tab now count as whitespace everywhere, not only when trimming a value: a comment line can be indented with one, and one before or after a quoted value or a list no longer turns the cell into text or a parse error
