@@ -1,6 +1,8 @@
 # TableTest Changelog
 
 ## [Unreleased]
+
+## [1.2.3] - 2026-12-08
 ### Changed
 - Uses tabletest-parser 1.3.0 (was 1.2.1), which brings the control-character fix below
 - Parser: `TableParser.parse(input, true)`, the mode that keeps the written form for a formatter, returns a set as a `WrittenSet` that keeps every element as written, a repeat included, so a formatter no longer drops text. `TableParser.parse(input)` is unchanged
