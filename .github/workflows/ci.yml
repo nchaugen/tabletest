@@ -52,7 +52,7 @@ jobs:
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v6
         with:
-          gradle-version: '8.13'
+          gradle-version: '8.14'
       - name: Run compatibility tests
         run: TEST_GROUPS="basic frameworks" ./test-compatibility.sh
 
@@ -78,7 +78,7 @@ jobs:
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v6
         with:
-          gradle-version: '8.13'
+          gradle-version: '8.14'
       - name: Run Quarkus 4 compatibility tests
         run: |
           source compatibility-tests/latest-versions.env
