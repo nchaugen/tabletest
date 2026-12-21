@@ -20,6 +20,7 @@ TableTest allows you to express how the system is expected to behave through mul
   - [Overriding Built-In Conversion](#overriding-built-in-conversion)
 - [Additional Features](#additional-features)
   - [Scenario Names](#scenario-names)
+  - [Combining TableTest with MethodSource](#combining-tabletest-with-methodsource)
   - [Null Values](#null-values)
   - [Value Sets](#value-sets)
   - [Comments and Blank Lines](#comments-and-blank-lines)
@@ -403,6 +404,28 @@ public void testLeapYear(@Scenario String scenario, Year year, boolean expectedR
     assertEquals(expectedResult, year.isLeap(), "Failed for " + scenario);
 }
 ```
+
+### Combining TableTest with MethodSource
+Keep simple cases in the table and use JUnit's `@MethodSource` for inputs that are hard to write as table values. For example, the factory below generates a list of 10,000 elements.
+
+```java
+@TableTest("""
+    Scenario      | Numbers   | Sum?
+    Empty list    | []        | 0
+    Mixed signs   | [3, -1]   | 2
+    """)
+@MethodSource("largeLists")
+void sum(@Scenario String scenario, List<Integer> numbers, int expected) {
+    assertEquals(expected, numbers.stream().mapToInt(Integer::intValue).sum(), scenario);
+}
+
+static Stream<Arguments> largeLists() {
+    return Stream.of(Arguments.of("Ten thousand ones", Collections.nCopies(10_000, 1), 10_000));
+}
+```
+
+JUnit runs the test three times, once for each table row and once for the generated list. The factory supplies the arguments in method parameter order, including the `@Scenario` name. `@TableTest` already includes `@ParameterizedTest`.
+
 
 ### Null Values
 Blank cells translate to `null` for all parameter types except primitives. For primitives, it will cause an exception as they cannot represent a `null` value.
