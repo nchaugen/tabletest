@@ -276,6 +276,25 @@ void testComment(String string, int expectedLength) {
 }
 ```
 
+### Known Issues
+
+A row can be right while the code is still wrong. Mark it with a `// @known-issue` comment on the line above:
+
+```java
+
+@TableTest("""
+    Scenario         | Value | Rounded?
+    Below the middle | 12    | 10
+    // @known-issue: a five rounds down
+    In the middle    | 15    | 20
+    """)
+void roundsToTheNearestTen(int value, int rounded) {
+    assertEquals(rounded, Rounding.toTen(value));
+}
+```
+
+The row still runs. While it fails, it does not fail the build. When it passes, the test fails and asks you to remove the marker. See the [User Guide](USERGUIDE.md#known-issues) for details.
+
 ### Table in External File
 
 Tables can be loaded from external files using the `resource` attribute. The file must be located as a resource relative to the test class. Typically, it is stored in the test `resources` directory or one of its subdirectories.

@@ -66,7 +66,10 @@ public class TableTestArgumentsProvider {
      * @throws TableTestException if unable to provide an argument
      */
     public static Stream<? extends Arguments> provideArgumentsForInput(ExtensionContext context, String input) {
-        return provideArgumentsForInput(context.getRequiredTestMethod(), input);
+        TestCases testCases = TestCases.startIn(context);
+        return testCasesOf(context.getRequiredTestMethod(), input)
+            .peek(testCases::add)
+            .map(TestCase::arguments);
     }
 
     /**
@@ -80,11 +83,15 @@ public class TableTestArgumentsProvider {
      * @throws TableTestException if unable to provide an argument
      */
     public static Stream<? extends Arguments> provideArgumentsForInput(Method testMethod, String input) {
+        return testCasesOf(testMethod, input).map(TestCase::arguments);
+    }
+
+    static Stream<TestCase> testCasesOf(Method testMethod, String input) {
         Table table = TableParser.parse(input);
         Parameter[] parameters = resolveParameters(testMethod, table.columnCount());
         validateRowWidths(table);
 
-        return table.map(row -> toArguments(row, parameters));
+        return table.map(row -> toTestCases(row, parameters));
     }
 
     /**
@@ -128,8 +135,8 @@ public class TableTestArgumentsProvider {
     }
 
     /**
-     * Converts a table row into a stream of Arguments instances by mapping each cell value to the
-     * corresponding parameter type and expanding value sets to one Arguments instance per value.
+     * Converts a table row into a stream of test cases by mapping each cell value to the
+     * corresponding parameter type and expanding value sets to one test case per value.
      * <p>
      * Uses {@link ParameterTypeConverter} to convert cell values to the expected parameter type.
      * <p>
@@ -139,9 +146,9 @@ public class TableTestArgumentsProvider {
      *
      * @param row        The row of data from the table
      * @param parameters The method parameters defining the expected types
-     * @return Stream of Arguments containing the converted values
+     * @return Stream of test cases containing the converted values
      */
-    private static Stream<? extends Arguments> toArguments(Row row, Parameter[] parameters) {
+    private static Stream<TestCase> toTestCases(Row row, Parameter[] parameters) {
 
         Row dataRow = row.skipFirstIf(hasUndeclaredColumn(row, parameters)); // first column is scenario name by convention
         List<Object> convertedValues = dataRow
@@ -149,11 +156,15 @@ public class TableTestArgumentsProvider {
             .collect(toList());
         validateValueSetsNotEmpty(convertedValues, parameters, dataRow);
 
-        return generateValueCombinations(convertedValues, parameters, 0)
-            .map(values ->
-                hasScenarioName(row, parameters)
-                    ? Arguments.argumentSet(toDisplayName(values, row, parameters), values.toArray())
-                    : Arguments.of(values.toArray())
-            );
+        List<Arguments> cases = generateValueCombinations(convertedValues, parameters, 0)
+            .map(values -> toArguments(values, row, parameters))
+            .collect(toList());
+        return cases.stream().map(arguments -> new TestCase(arguments, row.knownIssue(), cases.size() > 1));
+    }
+
+    private static Arguments toArguments(List<?> values, Row row, Parameter[] parameters) {
+        return hasScenarioName(row, parameters)
+            ? Arguments.argumentSet(toDisplayName(values, row, parameters), values.toArray())
+            : Arguments.of(values.toArray());
     }
 }

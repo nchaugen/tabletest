@@ -23,6 +23,7 @@ TableTest allows you to express how the system is expected to behave through mul
   - [Null Values](#null-values)
   - [Value Sets](#value-sets)
   - [Comments and Blank Lines](#comments-and-blank-lines)
+  - [Known Issues](#known-issues)
   - [Table in External File](#table-in-external-file)
   - [Parameters Provided By ParameterResolvers](#parameters-provided-by-parameterresolvers)
   - [Escape Sequences](#escape-sequences)
@@ -495,6 +496,32 @@ void testComment(String string, int expectedLength) {
     assertEquals(expectedLength, string.length());
 }
 ```
+
+### Known Issues
+A row can be right while the code is still wrong. To keep such a row in the table, put a `// @known-issue` comment on the line directly above it. The colon and the reason are optional.
+
+```java
+@TableTest("""
+    Scenario         | Value | Rounded?
+    Below the middle | 12    | 10
+    // @known-issue: a five rounds down
+    In the middle    | 15    | 20
+    """)
+void roundsToTheNearestTen(int value, int rounded) {
+    assertEquals(rounded, Rounding.toTen(value));
+}
+```
+
+The row still runs:
+
+- While it fails, it does not fail the build. JUnit has no result for a known issue, so most tools show the row as skipped, with the reason.
+- When it passes, the test fails and asks you to remove the marker.
+
+In a row with a [value set](#value-sets), each value must fail. Move a value that passes to a row of its own.
+
+A marker with no data row on the next line is an error. A row with a value that cannot be parsed or converted still fails, because the test cannot run. To turn off such a row, comment it out.
+
+A failure that comes after the test method is not covered: one from `@AfterEach`, or one that AssertJ's `SoftAssertionsExtension` reports. Use `SoftAssertions.assertSoftly` in a marked row.
 
 ### Table in External File
 As an alternative to specifying the table as a multi-line string in the annotation, you can load it from an external file using the `resource` attribute. The file is located as a resource relative to the test class and is typically stored in the test `resources` directory or one of its subdirectories.

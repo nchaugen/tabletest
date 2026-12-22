@@ -15,6 +15,7 @@
  */
 package org.tabletest.junit;
 
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ArgumentsSource;
 
@@ -40,6 +41,7 @@ import java.lang.annotation.Target;
  *   <li><b>Maps</b> - enclosed in [] with comma-separated key:value pairs</li>
  *   <li><b>Sets</b> - enclosed in {} with comma-separated elements</li>
  *   <li><b>Comments</b> - lines starting with // are ignored</li>
+ *   <li><b>Known issues</b> - {@code // @known-issue: reason} above a row expects that row to fail</li>
  *   <li><b>Empty lines</b> - lines with only whitespace are ignored</li>
  * </ul>
  * <p>
@@ -66,6 +68,7 @@ import java.lang.annotation.Target;
 @Retention(RetentionPolicy.RUNTIME)
 @ParameterizedTest
 @ArgumentsSource(TableArgumentsProvider.class)
+@ExtendWith(KnownIssueExtension.class)
 public @interface TableTest {
     /**
      * The table data in string format.

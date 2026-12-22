@@ -49,4 +49,14 @@ class SmokeTest {
     fun boolean_conversion(flag: Boolean, expected: Boolean) {
         assertEquals(expected, flag)
     }
+
+    @TableTest("""
+        Scenario     | a | b | sum?
+        Adding       | 1 | 2 | 3
+        // @known-issue: the sum is wrong
+        Wrong result | 1 | 2 | 4
+        """)
+    fun known_issue(a: Int, b: Int, sum: Int) {
+        assertEquals(sum, a + b)
+    }
 }

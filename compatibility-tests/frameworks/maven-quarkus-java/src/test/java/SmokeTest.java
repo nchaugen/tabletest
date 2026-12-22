@@ -29,4 +29,14 @@ public class SmokeTest {
         assertNull(name);
         assertNull(value);
     }
+
+    @TableTest("""
+        Scenario     | a | b | sum?
+        Adding       | 1 | 2 | 3
+        // @known-issue: the sum is wrong
+        Wrong result | 1 | 2 | 4
+        """)
+    void known_issue(int a, int b, int sum) {
+        assertEquals(sum, a + b);
+    }
 }
