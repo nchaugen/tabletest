@@ -17,7 +17,7 @@ repositories {
 }
 
 // Allow overriding TableTest version via -Ptabletest.version
-val tabletestVersion = (project.findProperty("tabletest.version") as String?) ?: "1.2.4-SNAPSHOT"
+val tabletestVersion = (project.findProperty("tabletest.version") as String?) ?: "1.3.1-SNAPSHOT"
 
 dependencies {
     implementation(enforcedPlatform("io.quarkus:quarkus-bom:$quarkusVersion"))
