@@ -93,6 +93,16 @@ public class JavaKnownIssueTest {
         assertEquals(Optional.ofNullable(error), containerError);
     }
 
+    /** The old and the new annotation can stand on one method, and JUnit then runs both tables. */
+    @Test
+    void findsTheMarkedRowsOfTwoTablesOnOneMethod() {
+        EngineTestKit.engine("junit-jupiter")
+            .selectors(selectClass(TwoTables.class))
+            .execute()
+            .testEvents()
+            .assertStatistics(stats -> stats.started(10).succeeded(6).aborted(4).failed(0));
+    }
+
     @Test
     void findsTheMarkedRowsWhenTheCasesRunInParallel() {
         EngineTestKit.engine("junit-jupiter")
@@ -220,6 +230,45 @@ public class JavaKnownIssueTest {
             12    | 10
             """)
         void MethodSourceThenTableTest(int value, int rounded) {
+            assertEquals(rounded, roundToTen(value));
+        }
+    }
+
+    /** Run by the engine test kit only. The rows for 15 and 25 fail and are marked. */
+    @SuppressWarnings("deprecation")
+    static class TwoTables {
+
+        @io.github.nchaugen.tabletest.junit.TableTest("""
+            Value | Rounded?
+            // @known-issue
+            15    | 20
+            12    | 10
+            """)
+        @TableTest("""
+            Value | Rounded?
+            18    | 20
+            // @known-issue
+            25    | 30
+            31    | 30
+            """)
+        void oldTableFirst(int value, int rounded) {
+            assertEquals(rounded, roundToTen(value));
+        }
+
+        @TableTest("""
+            Value | Rounded?
+            // @known-issue
+            15    | 20
+            12    | 10
+            """)
+        @io.github.nchaugen.tabletest.junit.TableTest("""
+            Value | Rounded?
+            18    | 20
+            // @known-issue
+            25    | 30
+            31    | 30
+            """)
+        void newTableFirst(int value, int rounded) {
             assertEquals(rounded, roundToTen(value));
         }
     }

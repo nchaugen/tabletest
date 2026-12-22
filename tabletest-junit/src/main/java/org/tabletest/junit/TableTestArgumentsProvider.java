@@ -78,7 +78,7 @@ public class TableTestArgumentsProvider {
     public static Stream<? extends Arguments> provideArgumentsForInput(ExtensionContext context, String input) {
         Table table = TableParser.parse(input);
         refuseMarkersBelowAnotherSource(table, context.getRequiredTestMethod());
-        TestCases testCases = TestCases.startIn(context);
+        TestCases testCases = TestCases.of(context);
         return testCasesOf(context.getRequiredTestMethod(), table)
             .peek(testCases::add)
             .map(TestCase::arguments);
@@ -105,15 +105,16 @@ public class TableTestArgumentsProvider {
      */
     private static void refuseMarkersBelowAnotherSource(Table table, Method testMethod) {
         boolean hasMarker = table.rows().stream().anyMatch(row -> row.knownIssue().isPresent());
-        if (hasMarker && !isFirstSource(testMethod)) {
+        if (hasMarker && isBelowAnotherSource(testMethod)) {
             throw new TableTestException(knownIssueBelowAnotherSource());
         }
     }
 
-    private static boolean isFirstSource(Method testMethod) {
+    /** A second table above the table is no other source: its cases are known. */
+    private static boolean isBelowAnotherSource(Method testMethod) {
         return findRepeatableAnnotations(testMethod, ArgumentsSource.class).stream()
             .findFirst()
-            .filter(source -> TABLE_SOURCES.contains(source.value()))
+            .filter(source -> !TABLE_SOURCES.contains(source.value()))
             .isPresent();
     }
 

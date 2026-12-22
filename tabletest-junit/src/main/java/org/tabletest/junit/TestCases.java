@@ -40,11 +40,13 @@ final class TestCases {
     private TestCases() {
     }
 
-    /** Starts the cases of the test method that the context is for. */
-    static TestCases startIn(ExtensionContext methodContext) {
-        TestCases testCases = new TestCases();
-        methodContext.getStore(NAMESPACE).put(TestCases.class, testCases);
-        return testCases;
+    /**
+     * The cases of the test method that the context is for. A method with two tables, one of them
+     * from the deprecated annotation, has the cases of both in one run, so they share the numbers.
+     */
+    static TestCases of(ExtensionContext methodContext) {
+        return methodContext.getStore(NAMESPACE)
+            .getOrComputeIfAbsent(TestCases.class, key -> new TestCases(), TestCases.class);
     }
 
     void add(TestCase testCase) {
