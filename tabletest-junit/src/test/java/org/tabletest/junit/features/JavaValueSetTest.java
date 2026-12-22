@@ -5,7 +5,9 @@ import org.junit.jupiter.api.TestInfo;
 import org.tabletest.junit.Description;
 import org.tabletest.junit.Scenario;
 import org.tabletest.junit.TableTest;
+import org.tabletest.junit.TypeConverter;
 
+import java.time.Year;
 import java.time.YearMonth;
 import java.util.Collection;
 import java.util.HashSet;
@@ -25,7 +27,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
         rules say what follows from that. Read them before you write a value set for
         several spellings of one value.
         """)
-class JavaValueSetTest {
+public class JavaValueSetTest {
 
     @DisplayName("Runs a row once per value, unless the parameter is a Set")
     @Description("""
@@ -100,6 +102,26 @@ class JavaValueSetTest {
     ) {
         assertEquals(days, YearMonth.of(year, month).lengthOfMonth());
         assertEquals(name.get(year + "-" + month), info.getDisplayName().replaceFirst("^\\[\\d+] ", ""));
+    }
+
+    @DisplayName("Names the case of a null in a value set")
+    @Description("A type converter reads the word `unknown` as null. The other member is a year.")
+    @TableTest("""
+        Scenario  | Vintage         | Name?
+        Two wines | {2020, unknown} | ['2020': Two wines (Vintage = 2020), 'null': Two wines (Vintage = null)]
+        """)
+    void null_in_a_value_set_names_the_case(
+        @Scenario String ignoredScenario,
+        Year vintage,
+        Map<String, String> name,
+        TestInfo info
+    ) {
+        assertEquals(name.get(String.valueOf(vintage)), info.getDisplayName().replaceFirst("^\\[\\d+] ", ""));
+    }
+
+    @TypeConverter
+    public static Year yearOrUnknown(String year) {
+        return year.equals("unknown") ? null : Year.parse(year);
     }
 
     @DisplayName("Runs a row once per scenario name in a set of names")

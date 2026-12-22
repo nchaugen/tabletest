@@ -113,8 +113,6 @@ public class ValueSetUtil {
      * @return true if the value is from a value set, false otherwise
      */
     static boolean isFromValueSet(Object parameterValue, Object rowValue) {
-        return parameterValue != null && rowValue != null &&
-               !Set.class.isAssignableFrom(parameterValue.getClass()) &&
-               Set.class.isAssignableFrom(rowValue.getClass());
+        return rowValue instanceof Set<?> && !(parameterValue instanceof Set<?>);
     }
 }
