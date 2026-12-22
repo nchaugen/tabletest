@@ -78,19 +78,17 @@ public class TypeConversion {
         if (convertingTargets.contains(targetType.toClass())) {
             throw new TableTestException(typeConverterCycle(value, targetType));
         }
-        return findTypeConverter(targetType, typeConverterSearchPath(testClass))
-            .map(converter -> {
-                warnIfMissingAnnotation(converter);
-                return invokeTypeConverter(
-                    converter,
-                    convertedValueSupplier.apply(
-                        converter.getParameters()[0],
-                        including(convertingTargets, targetType.toClass())
-                    ),
-                    targetType
-                );
-            })
-            .orElseGet(() -> fallbackToJUnitConversion(value, targetType, testClass));
+        Optional<Method> found = findTypeConverter(targetType, typeConverterSearchPath(testClass));
+        if (found.isPresent()) {
+            Method converter = found.get();
+            warnIfMissingAnnotation(converter);
+            Object converterInput = convertedValueSupplier.apply(
+                converter.getParameters()[0],
+                including(convertingTargets, targetType.toClass())
+            );
+            return invokeTypeConverter(converter, converterInput, targetType);
+        }
+        return fallbackToJUnitConversion(value, targetType, testClass);
     }
 
     /**

@@ -5,6 +5,8 @@
 - Mark a row as a known issue with a `// @known-issue: reason` comment on the line above it. The row does not fail the build while it fails, and fails the test when it passes. See [Known Issues](https://github.com/nchaugen/tabletest/blob/main/USERGUIDE.md#known-issues)
 ### Changed
 - The parse error for an unquoted `|` inside a list, set or map now names the pipe and says to quote the value
+### Fixed
+- A `@TypeConverter` method can return `null`. Before, the value went to the built-in conversion instead, which often failed
 
 ## [1.2.3] - 2026-12-08
 ### Changed
