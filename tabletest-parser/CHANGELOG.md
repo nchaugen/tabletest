@@ -1,6 +1,8 @@
 # TableTest Parser Changelog
 
 ## [Unreleased]
+
+## [1.4.0] - 2026-12-22
 ### Added
 - `Row.knownIssue()`: the known issue that a `// @known-issue: reason` comment on the line above a data row states
 ### Changed
