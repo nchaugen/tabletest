@@ -21,7 +21,8 @@ import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
-import java.util.Objects;
+import java.util.Optional;
+import java.util.stream.IntStream;
 
 import static java.util.stream.Collectors.toList;
 
@@ -55,19 +56,45 @@ public class TableParser {
      *                   if false, unwraps quotes, and a set holds each value once
      * @return Table with parsed rows (first valid row as header)
      * @throws NullPointerException    if input is null
-     * @throws TableTestParseException if input contains no table rows
+     * @throws TableTestParseException if input contains no table rows, or a known-issue marker with
+     *                                 no data row on the next line
      */
     public static Table parse(String input, boolean keepQuotes) {
-        List<Row> rows = Arrays.stream(input.split(ROW_SEPARATOR))
-            .filter(it -> !it.trim().isEmpty())
-            .map(line -> parseRow(line, keepQuotes))
-            .filter(Objects::nonNull)
+        List<String> lines = Arrays.asList(input.split(ROW_SEPARATOR));
+        List<Integer> rowLines = IntStream.range(0, lines.size())
+            .filter(line -> isRow(lines.get(line)))
+            .boxed()
+            .collect(toList());
+        List<Row> rows = rowLines.stream()
+            .map(line -> parseRow(lines.get(line), keepQuotes).withKnownIssue(statedAbove(line, lines)))
             .collect(toList());
         if (rows.isEmpty()) {
             throw new TableTestParseException(
                 "Table has no rows: input was empty or contained only blank lines and comments");
         }
+        refuseMisplacedMarkers(lines, rowLines.subList(1, rowLines.size()));
         return new Table(rows).withHeadersInRows();
+    }
+
+    /** A row is a line that is neither blank nor a comment. */
+    private static boolean isRow(String line) {
+        String content = line.trim();
+        return !content.isEmpty() && !content.startsWith("//");
+    }
+
+    private static Optional<KnownIssue> statedAbove(int line, List<String> lines) {
+        return line == 0 ? Optional.empty() : KnownIssue.statedBy(lines.get(line - 1));
+    }
+
+    private static void refuseMisplacedMarkers(List<String> lines, List<Integer> dataRowLines) {
+        IntStream.range(0, lines.size())
+            .filter(line -> KnownIssue.statedBy(lines.get(line)).isPresent())
+            .filter(line -> !dataRowLines.contains(line + 1))
+            .findFirst()
+            .ifPresent(line -> {
+                throw new TableTestParseException(
+                    "`" + lines.get(line).trim() + "` marks no row: a data row must be on the next line");
+            });
     }
 
     private static Row parseRow(String line, boolean keepQuotes) {
@@ -75,10 +102,9 @@ public class TableParser {
         if (parsedRow.isIncomplete()) {
             throw new TableTestParseException("Failed to parse `" + parsedRow.rest() + "` in row `" + line + "`");
         }
-        List<Object> values = parsedRow.captures().stream()
+        return new Row(parsedRow.captures().stream()
             .map(v -> unwrapValue(v, keepQuotes))
-            .collect(toList());
-        return values.isEmpty() ? null : new Row(values);
+            .collect(toList()));
     }
 
     private static Object unwrapValue(Object value, boolean keepQuotes) {

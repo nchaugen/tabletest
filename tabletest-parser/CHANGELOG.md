@@ -1,6 +1,10 @@
 # TableTest Parser Changelog
 
 ## [Unreleased]
+### Added
+- `Row.knownIssue()`: the known issue that a `// @known-issue: reason` comment on the line above a data row states
+### Changed
+- A `// @known-issue` comment with no data row on the next line is now a parse error
 
 ## [1.3.0] - 2026-11-30
 ### Added
