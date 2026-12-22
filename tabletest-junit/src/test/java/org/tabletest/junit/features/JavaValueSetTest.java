@@ -1,13 +1,18 @@
 package org.tabletest.junit.features;
 
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.TestInfo;
 import org.tabletest.junit.Description;
+import org.tabletest.junit.Scenario;
 import org.tabletest.junit.TableTest;
 
+import java.time.YearMonth;
 import java.util.HashSet;
+import java.util.Map;
 import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 @DisplayName("Value sets")
 @Description("""
@@ -50,6 +55,50 @@ class JavaValueSetTest {
         """)
     void value_set_combinations(int x, int y, boolean expectedEvenSum) {
         assertEquals(expectedEvenSum, (x + y) % 2 == 0);
+    }
+
+    @DisplayName("Runs the combinations with the last column changing fastest")
+    @Description("""
+            The number in brackets is the position of the case in the run. Each name after it states
+            the values that the case took from the value sets of its row.
+            """)
+    @TableTest("""
+        Scenario         | x      | y      | Position?
+        Two value sets   | {1, 2} | {a, b} | [1a: 1, 1b: 2, 2a: 3, 2b: 4]
+        One value set    | 3      | {c, d} | [3c: 5, 3d: 6]
+        No value set     | 4      | e      | [4e: 7]
+        """)
+    void value_set_combination_order(
+        @Scenario String ignoredScenario,
+        int x,
+        String y,
+        Map<String, Integer> position,
+        TestInfo info
+    ) {
+        assertTrue(info.getDisplayName().startsWith("[" + position.get(x + y) + "] "), info.getDisplayName());
+    }
+
+    @DisplayName("Names a case by the values it took from value sets")
+    @Description("""
+            The scenario name comes first. A column with a single value is not part of the name of
+            the case.
+            """)
+    @TableTest("""
+        Scenario          | Year         | Month  | Days | Name?
+        No value set      | 2024         | 2      | 29   | [2024-2: No value set]
+        One value set     | {2023, 2025} | 2      | 28   | ['2023-2': One value set (Year = 2023), '2025-2': One value set (Year = 2025)]
+        Two value sets    | {2023, 2024} | {4, 6} | 30   | ['2023-4': 'Two value sets (Year = 2023, Month = 4)', '2023-6': 'Two value sets (Year = 2023, Month = 6)', '2024-4': 'Two value sets (Year = 2024, Month = 4)', '2024-6': 'Two value sets (Year = 2024, Month = 6)']
+        """)
+    void value_set_values_name_the_case(
+        @Scenario String ignoredScenario,
+        int year,
+        int month,
+        int days,
+        Map<String, String> name,
+        TestInfo info
+    ) {
+        assertEquals(days, YearMonth.of(year, month).lengthOfMonth());
+        assertEquals(name.get(year + "-" + month), info.getDisplayName().replaceFirst("^\\[\\d+] ", ""));
     }
 
     @DisplayName("Passes the whole set to any parameter that can hold one")
