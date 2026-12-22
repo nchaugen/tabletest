@@ -437,6 +437,8 @@ public void testLeapYear(@Scenario String scenario, Year year, boolean expectedR
 ### Null Values
 Blank cells translate to `null` for all parameter types except primitives. For primitives, it will cause an exception as they cannot represent a `null` value.
 
+A blank cell never reaches a [custom converter](#custom-conversion), so a converter cannot give it another value. To let a converter supply defaults, write an empty value: `[:]`, `[]`, `{}` or `''`. A blank is not allowed inside a list, set or map. For a `null` there, use [a converter that returns `Object`](#converting-values-of-type-object).
+
 ```java
 @TableTest("""
     String | Integer | List | Map | Set
