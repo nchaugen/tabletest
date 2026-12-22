@@ -552,6 +552,8 @@ The row still runs:
 
 In a row with a [value set](#value-sets), each value must fail. Move a value that passes to a row of its own.
 
+Markers need `tabletest-parser` 1.4.0 or later, which `tabletest-junit` 1.3.0 brings. If a marked row that fails still fails the build, look for an older parser with `mvn dependency:tree`. Another dependency can bring one, such as `tabletest-reporter-junit` 1.7.0.
+
 With a second source of test cases on the method, such as `@MethodSource`, put `@TableTest` first. A table with a marker below another source is an error.
 
 A marker with no data row on the next line is an error. A row with a value that cannot be parsed or converted still fails, because the test cannot run. To turn off such a row, comment it out.

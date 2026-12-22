@@ -18,6 +18,7 @@ package org.tabletest.junit;
 import org.junit.jupiter.api.extension.ExtensionContext;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.ArgumentsSource;
+import org.tabletest.parser.KnownIssue;
 import org.tabletest.parser.Row;
 import org.tabletest.parser.Table;
 import org.tabletest.parser.TableParser;
@@ -26,6 +27,7 @@ import java.lang.reflect.Method;
 import java.lang.reflect.Parameter;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Optional;
 import java.util.stream.IntStream;
 import java.util.stream.Stream;
 
@@ -104,7 +106,7 @@ public class TableTestArgumentsProvider {
      * those numbers.
      */
     private static void refuseMarkersBelowAnotherSource(Table table, Method testMethod) {
-        boolean hasMarker = table.rows().stream().anyMatch(row -> row.knownIssue().isPresent());
+        boolean hasMarker = table.rows().stream().anyMatch(row -> knownIssueOf(row).isPresent());
         if (hasMarker && isBelowAnotherSource(testMethod)) {
             throw new TableTestException(knownIssueBelowAnotherSource());
         }
@@ -190,12 +192,24 @@ public class TableTestArgumentsProvider {
         List<Arguments> cases = generateValueCombinations(convertedValues, parameters, 0)
             .map(values -> toArguments(values, row, parameters))
             .collect(toList());
-        return cases.stream().map(arguments -> new TestCase(arguments, row.knownIssue(), cases.size() > 1));
+        return cases.stream().map(arguments -> new TestCase(arguments, knownIssueOf(row), cases.size() > 1));
     }
 
     private static Arguments toArguments(List<?> values, Row row, Parameter[] parameters) {
         return hasScenarioName(row, parameters)
             ? Arguments.argumentSet(toDisplayName(values, row, parameters), values.toArray())
             : Arguments.of(values.toArray());
+    }
+
+    /**
+     * Another dependency, such as tabletest-reporter-junit 1.7.0, can put a parser older than 1.4.0
+     * on the class path. That parser reads a marker as a comment, so no row has a known issue.
+     */
+    private static Optional<KnownIssue> knownIssueOf(Row row) {
+        try {
+            return row.knownIssue();
+        } catch (NoSuchMethodError olderParser) {
+            return Optional.empty();
+        }
     }
 }
