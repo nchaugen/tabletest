@@ -548,6 +548,8 @@ The row still runs:
 
 In a row with a [value set](#value-sets), each value must fail. Move a value that passes to a row of its own.
 
+With a second source of test cases on the method, such as `@MethodSource`, put `@TableTest` first. A table with a marker below another source is an error.
+
 A marker with no data row on the next line is an error. A row with a value that cannot be parsed or converted still fails, because the test cannot run. To turn off such a row, comment it out.
 
 A failure that comes after the test method is not covered: one from `@AfterEach`, or one that AssertJ's `SoftAssertionsExtension` reports. Use `SoftAssertions.assertSoftly` in a marked row.

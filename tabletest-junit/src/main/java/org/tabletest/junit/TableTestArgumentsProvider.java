@@ -17,21 +17,25 @@ package org.tabletest.junit;
 
 import org.junit.jupiter.api.extension.ExtensionContext;
 import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.ArgumentsSource;
 import org.tabletest.parser.Row;
 import org.tabletest.parser.Table;
 import org.tabletest.parser.TableParser;
 
 import java.lang.reflect.Method;
 import java.lang.reflect.Parameter;
+import java.util.Arrays;
 import java.util.List;
 import java.util.stream.IntStream;
 import java.util.stream.Stream;
 
 import static java.util.stream.Collectors.toList;
+import static org.junit.platform.commons.support.AnnotationSupport.findRepeatableAnnotations;
 import static org.tabletest.junit.ParameterTypeConverter.convertValue;
 import static org.tabletest.junit.ScenarioNameUtil.hasScenarioName;
 import static org.tabletest.junit.ScenarioNameUtil.hasUndeclaredColumn;
 import static org.tabletest.junit.ScenarioNameUtil.toDisplayName;
+import static org.tabletest.junit.TableTestException.knownIssueBelowAnotherSource;
 import static org.tabletest.junit.TableTestException.notEnoughTestParameters;
 import static org.tabletest.junit.TableTestException.rowWidthMismatch;
 import static org.tabletest.junit.ValueSetUtil.generateValueCombinations;
@@ -45,6 +49,12 @@ import static org.tabletest.junit.ValueSetUtil.validateValueSetsNotEmpty;
  * external resources.
  */
 public class TableTestArgumentsProvider {
+
+    private static final List<Class<?>> TABLE_SOURCES = Arrays.asList(
+        TableArgumentsProvider.class,
+        io.github.nchaugen.tabletest.junit.TableArgumentsProvider.class
+    );
+
     /**
      * Provides a stream of arguments for parameterized tests from tabular data.
      * <p>
@@ -66,8 +76,10 @@ public class TableTestArgumentsProvider {
      * @throws TableTestException if unable to provide an argument
      */
     public static Stream<? extends Arguments> provideArgumentsForInput(ExtensionContext context, String input) {
+        Table table = TableParser.parse(input);
+        refuseMarkersBelowAnotherSource(table, context.getRequiredTestMethod());
         TestCases testCases = TestCases.startIn(context);
-        return testCasesOf(context.getRequiredTestMethod(), input)
+        return testCasesOf(context.getRequiredTestMethod(), table)
             .peek(testCases::add)
             .map(TestCase::arguments);
     }
@@ -83,11 +95,29 @@ public class TableTestArgumentsProvider {
      * @throws TableTestException if unable to provide an argument
      */
     public static Stream<? extends Arguments> provideArgumentsForInput(Method testMethod, String input) {
-        return testCasesOf(testMethod, input).map(TestCase::arguments);
+        return testCasesOf(testMethod, TableParser.parse(input)).map(TestCase::arguments);
     }
 
-    static Stream<TestCase> testCasesOf(Method testMethod, String input) {
-        Table table = TableParser.parse(input);
+    /**
+     * A marked row is found again by the number of its test case. JUnit takes the cases from the
+     * sources in the order of the annotations, so the cases of a source above the table would move
+     * those numbers.
+     */
+    private static void refuseMarkersBelowAnotherSource(Table table, Method testMethod) {
+        boolean hasMarker = table.rows().stream().anyMatch(row -> row.knownIssue().isPresent());
+        if (hasMarker && !isFirstSource(testMethod)) {
+            throw new TableTestException(knownIssueBelowAnotherSource());
+        }
+    }
+
+    private static boolean isFirstSource(Method testMethod) {
+        return findRepeatableAnnotations(testMethod, ArgumentsSource.class).stream()
+            .findFirst()
+            .filter(source -> TABLE_SOURCES.contains(source.value()))
+            .isPresent();
+    }
+
+    private static Stream<TestCase> testCasesOf(Method testMethod, Table table) {
         Parameter[] parameters = resolveParameters(testMethod, table.columnCount());
         validateRowWidths(table);
 

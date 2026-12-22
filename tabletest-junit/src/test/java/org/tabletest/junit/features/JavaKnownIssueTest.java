@@ -3,6 +3,9 @@ package org.tabletest.junit.features;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
 import org.junit.platform.engine.TestExecutionResult;
 import org.junit.platform.testkit.engine.EngineTestKit;
 import org.junit.platform.testkit.engine.EventType;
@@ -10,9 +13,15 @@ import org.tabletest.junit.Description;
 import org.tabletest.junit.KnownIssueException;
 import org.tabletest.junit.TableTest;
 
+import java.util.List;
+import java.util.Optional;
+import java.util.stream.Stream;
+
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.fail;
 import static org.junit.platform.engine.discovery.DiscoverySelectors.selectClass;
+import static org.junit.platform.engine.discovery.DiscoverySelectors.selectMethod;
 
 @DisplayName("Known issues")
 @Description("""
@@ -55,6 +64,46 @@ public class JavaKnownIssueTest {
         """)
     void decidesEachCaseOfAValueSet(int value, Result result, String message) {
         assertOutcome(result, message, "Rounded to 20 (Value = " + value + ")", MarkedValueSet.class);
+    }
+
+    @DisplayName("Refuses a marked table below another case source")
+    @Description("""
+            A marker finds its row by the number of the test case. The cases of an annotation above
+            `@TableTest`, such as `@MethodSource`, come first and move those numbers.
+            """)
+    @TableTest("""
+        Scenario                 | Annotations                  | Marked Row | Error?
+        Table is the only source | [TableTest]                  | true       |
+        Other source comes after | [TableTest, MethodSource]    | true       |
+        Other source comes first | [MethodSource, TableTest]    | true       | "A table with a @known-issue marker must be the first source of test cases. Put @TableTest above the other sources, such as @MethodSource"
+        No marker in the table   | [MethodSource, TableTest]    | false      |
+        """)
+    void refusesAMarkedTableBelowAnotherSource(List<String> annotations, boolean markedRow, String error) {
+        String method = String.join("Then", annotations) + (markedRow ? "Marked" : "");
+        Optional<String> containerError = EngineTestKit.engine("junit-jupiter")
+            .selectors(selectMethod(SeveralSources.class, method, "int, int"))
+            .execute()
+            .containerEvents()
+            .stream()
+            .filter(event -> event.getType() == EventType.FINISHED)
+            .map(event -> event.getRequiredPayload(TestExecutionResult.class))
+            .flatMap(outcome -> outcome.getThrowable().map(Throwable::getMessage).stream())
+            .findFirst();
+
+        assertEquals(Optional.ofNullable(error), containerError);
+    }
+
+    @Test
+    void findsTheMarkedRowsWhenTheCasesRunInParallel() {
+        EngineTestKit.engine("junit-jupiter")
+            .selectors(selectClass(ParallelTables.class))
+            .configurationParameter("junit.jupiter.execution.parallel.enabled", "true")
+            .configurationParameter("junit.jupiter.execution.parallel.mode.default", "concurrent")
+            .configurationParameter("junit.jupiter.execution.parallel.config.strategy", "fixed")
+            .configurationParameter("junit.jupiter.execution.parallel.config.fixed.parallelism", "8")
+            .execute()
+            .testEvents()
+            .assertStatistics(stats -> stats.started(400).succeeded(200).aborted(200).failed(0));
     }
 
     private static void assertOutcome(Result result, String message, String caseName, Class<?> testClass) {
@@ -126,6 +175,76 @@ public class JavaKnownIssueTest {
             if (failInTeardown) {
                 fail("teardown");
             }
+        }
+    }
+
+    /** Run by the engine test kit only: the name of a method lists its annotations in order. */
+    static class SeveralSources {
+
+        static Stream<Arguments> cases() {
+            return Stream.of(Arguments.of(12, 10), Arguments.of(18, 20));
+        }
+
+        @TableTest("""
+            Value | Rounded?
+            // @known-issue
+            15    | 20
+            """)
+        void TableTestMarked(int value, int rounded) {
+            assertEquals(rounded, roundToTen(value));
+        }
+
+        @TableTest("""
+            Value | Rounded?
+            // @known-issue
+            15    | 20
+            """)
+        @MethodSource("cases")
+        void TableTestThenMethodSourceMarked(int value, int rounded) {
+            assertEquals(rounded, roundToTen(value));
+        }
+
+        @MethodSource("cases")
+        @TableTest("""
+            Value | Rounded?
+            // @known-issue
+            15    | 20
+            """)
+        void MethodSourceThenTableTestMarked(int value, int rounded) {
+            assertEquals(rounded, roundToTen(value));
+        }
+
+        @MethodSource("cases")
+        @TableTest("""
+            Value | Rounded?
+            12    | 10
+            """)
+        void MethodSourceThenTableTest(int value, int rounded) {
+            assertEquals(rounded, roundToTen(value));
+        }
+    }
+
+    /** Run by the engine test kit only. Every second case of each table fails and is marked. */
+    static class ParallelTables {
+
+        @TableTest("""
+            Values                  | Values Again            | Is Marked
+            {0,1,2,3,4,5,6,7,8,9}   | {0,1,2,3,4,5,6,7,8,9}   | false
+            // @known-issue
+            {0,1,2,3,4,5,6,7,8,9}   | {0,1,2,3,4,5,6,7,8,9}   | true
+            """)
+        void firstTable(int value, int other, boolean isMarked) {
+            assertFalse(isMarked);
+        }
+
+        @TableTest("""
+            Values                  | Values Again            | Is Marked
+            // @known-issue
+            {0,1,2,3,4,5,6,7,8,9}   | {0,1,2,3,4,5,6,7,8,9}   | true
+            {0,1,2,3,4,5,6,7,8,9}   | {0,1,2,3,4,5,6,7,8,9}   | false
+            """)
+        void secondTable(int value, int other, boolean isMarked) {
+            assertFalse(isMarked);
         }
     }
 

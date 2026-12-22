@@ -120,6 +120,11 @@ public class TableTestException extends ParameterResolutionException {
         );
     }
 
+    static String knownIssueBelowAnotherSource() {
+        return "A table with a @known-issue marker must be the first source of test cases. " +
+            "Put @TableTest above the other sources, such as @MethodSource";
+    }
+
     static String notEnoughTestParameters(int parameterCount, int columnCount) {
         return String.format(
             "There are fewer parameters in test method (%d) than columns in table (%d). " +
