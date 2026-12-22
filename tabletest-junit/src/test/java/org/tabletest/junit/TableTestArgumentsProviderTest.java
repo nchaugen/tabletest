@@ -5,7 +5,9 @@ import org.junit.jupiter.params.provider.Arguments;
 
 import java.lang.reflect.Method;
 import java.util.Arrays;
+import java.util.List;
 import java.util.Set;
+import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -42,6 +44,20 @@ class TableTestArgumentsProviderTest {
                 """
         );
         assertEquals(2, arguments.count());
+    }
+
+    @Test
+    void names_one_case_by_the_whole_set_in_an_undeclared_scenario_column() {
+        List<Arguments> arguments = provideArgumentsForInput(
+            twoIntParameters(),
+            """
+                Scenario        | a | b
+                {First, Second} | 1 | 2
+                """
+        ).collect(Collectors.toList());
+
+        assertEquals(1, arguments.size());
+        assertEquals("[First, Second]", ((Arguments.ArgumentSet) arguments.get(0)).getName());
     }
 
     @Test

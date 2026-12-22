@@ -101,6 +101,22 @@ class JavaValueSetTest {
         assertEquals(name.get(year + "-" + month), info.getDisplayName().replaceFirst("^\\[\\d+] ", ""));
     }
 
+    @DisplayName("Runs a row once per scenario name in a set of names")
+    @Description("The scenario column has a parameter here, so a set in it is a value set as in any column.")
+    @TableTest("""
+        Scenario         | Ticket Price | Name?
+        {Child, Student} | 50           | [Child: Child (Scenario = Child), Student: Student (Scenario = Student)]
+        Adult            | 100          | [Adult: Adult]
+        """)
+    void value_set_of_scenario_names(
+        @Scenario String scenario,
+        int ignoredTicketPrice,
+        Map<String, String> name,
+        TestInfo info
+    ) {
+        assertEquals(name.get(scenario), info.getDisplayName().replaceFirst("^\\[\\d+] ", ""));
+    }
+
     @DisplayName("Passes the whole set to any parameter that can hold one")
     @Description("""
             A row expands only when the set cannot be the value of the parameter. A Set
