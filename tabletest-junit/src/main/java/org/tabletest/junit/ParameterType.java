@@ -106,6 +106,14 @@ public class ParameterType {
         return !typeStack.isEmpty() && Set.class.isAssignableFrom(typeStack.get(0));
     }
 
+    /**
+     * @return true if a whole set can be the value: the type is a Set, or a type that a Set is
+     * assignable to, such as Collection. A set for any other type is a value set, which expands
+     */
+    boolean takesWholeSet() {
+        return isSet() || isAssignableFrom(Set.class);
+    }
+
     public boolean isArray() {
         return !typeStack.isEmpty() && typeStack.get(0).isArray();
     }

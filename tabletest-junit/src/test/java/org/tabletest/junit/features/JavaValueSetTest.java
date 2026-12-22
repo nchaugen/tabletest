@@ -7,6 +7,7 @@ import org.tabletest.junit.Scenario;
 import org.tabletest.junit.TableTest;
 
 import java.time.YearMonth;
+import java.util.Collection;
 import java.util.HashSet;
 import java.util.Map;
 import java.util.Set;
@@ -120,26 +121,28 @@ class JavaValueSetTest {
     @DisplayName("Passes the whole set to any parameter that can hold one")
     @Description("""
             A row expands only when the set cannot be the value of the parameter. A Set
-            parameter receives the whole set. An Object parameter receives the whole set too,
-            because a Set is assignable to Object. A method with such a parameter runs once, and
-            that one invocation holds every member.
+            parameter receives the whole set. An Object and a Collection parameter receive the
+            whole set too, because a Set is assignable to both. A method with such a parameter
+            runs once, and that one invocation holds every member.
 
-            The two input columns hold the same cell. One column binds to an Object parameter and
-            one to a Set parameter. The counts show that the Object parameter receives the set,
-            and not one member of it.
+            The three input columns hold the same cell. The counts show that each parameter
+            receives the set, and not one member of it.
             """)
     @TableTest("""
-        Scenario      | Bound to Object | Bound to Set | Members via Object? | Members via Set?
-        Three members | {1, 2, 3}       | {1, 2, 3}    | 3                   | 3
-        Two members   | {4, 5}          | {4, 5}       | 2                   | 2
+        Scenario      | Bound to Object | Bound to Collection | Bound to Set | Members via Object? | Members via Collection? | Members via Set?
+        Three members | {1, 2, 3}       | {1, 2, 3}           | {1, 2, 3}    | 3                   | 3                       | 3
+        Two members   | {4, 5}          | {4, 5}              | {4, 5}       | 2                   | 2                       | 2
         """)
     void whole_set_reaches_a_parameter_that_can_hold_one(
         Object asObject,
+        Collection<Integer> asCollection,
         Set<Integer> asSet,
         int expectedViaObject,
+        int expectedViaCollection,
         int expectedViaSet
     ) {
         assertEquals(expectedViaObject, ((Set<?>) asObject).size());
+        assertEquals(expectedViaCollection, asCollection.size());
         assertEquals(expectedViaSet, asSet.size());
     }
 

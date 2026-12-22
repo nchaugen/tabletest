@@ -7,6 +7,7 @@ import org.tabletest.junit.TypeConverter;
 import java.lang.reflect.Parameter;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collection;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -60,6 +61,29 @@ public class JavaCollectionParameterTypeTest {
     void type_converter_can_still_produce_concrete_collection_type() {
         Object converted = convertValue("a", parameterOf("treeSetParam"));
         assertEquals(new TreeSet<>(singletonList("a")), converted);
+    }
+
+    @Test
+    void set_cell_converts_to_a_supertype_of_set() {
+        Object converted = convertValue(new LinkedHashSet<>(Arrays.asList("1", "2")), parameterOf("collectionParam"));
+        assertEquals(new LinkedHashSet<>(Arrays.asList(1, 2)), converted);
+    }
+
+    @Test
+    void nested_set_converts_to_a_supertype_of_set() {
+        Object converted = convertValue(
+            singletonList(new LinkedHashSet<>(Arrays.asList("1", "2"))),
+            parameterOf("listOfCollectionsParam")
+        );
+        assertEquals(singletonList(new LinkedHashSet<>(Arrays.asList(1, 2))), converted);
+    }
+
+    @SuppressWarnings("unused")
+    private void collectionParam(Collection<Integer> value) {
+    }
+
+    @SuppressWarnings("unused")
+    private void listOfCollectionsParam(List<Collection<Integer>> value) {
     }
 
     @TypeConverter

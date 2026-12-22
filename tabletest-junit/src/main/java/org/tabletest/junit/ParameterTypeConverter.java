@@ -206,7 +206,7 @@ public class ParameterTypeConverter {
         if (parameterType.isSet()) {
             requireAssignableFrom(Set.class, parameterType);
         }
-        ParameterType elementType = parameterType.isSet() ? parameterType.elementType() : parameterType;
+        ParameterType elementType = parameterType.takesWholeSet() ? parameterType.elementType() : parameterType;
 
         LinkedHashSet<Object> convertedSet = set.stream()
             .map(it -> convert(it, elementType, testClass, convertingTargets))
