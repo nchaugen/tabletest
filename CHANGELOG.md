@@ -3,10 +3,10 @@
 ## [Unreleased]
 ### Added
 - Mark a row as a known issue with a `// @known-issue: reason` comment on the line above it. The row does not fail the build while it fails, and fails the test when it passes. See [Known Issues](https://github.com/nchaugen/tabletest/blob/main/USERGUIDE.md#known-issues)
-- A `@TypeConverter` method that returns `Object` now converts the values of `Object` parameters, also inside collections such as `Map<String, Object>`. Before, it was ignored. See [Converting Values of Type Object](https://github.com/nchaugen/tabletest/blob/main/USERGUIDE.md#converting-values-of-type-object)
 ### Changed
 - The parse error for an unquoted `|` inside a list, set or map now names the pipe and says to quote the value
 ### Fixed
+- A `@TypeConverter` method that returns `Object` now converts the values of `Object` parameters, also inside collections such as `Map<String, Object>`. Before, it was ignored. See [Converting Values of Type Object](https://github.com/nchaugen/tabletest/blob/main/USERGUIDE.md#converting-values-of-type-object)
 - When a `@TypeConverter` method returns `null`, the test now gets `null`. Before, the built-in conversion took over. If your converter relied on that, parse the value in the converter
 - A set in the column of a `Collection` parameter, such as `Collection<String>`, now reaches the test as one set. Before, the conversion failed
 
