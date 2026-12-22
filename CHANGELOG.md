@@ -7,7 +7,7 @@
 ### Changed
 - The parse error for an unquoted `|` inside a list, set or map now names the pipe and says to quote the value
 ### Fixed
-- A `@TypeConverter` method can return `null`. Before, the value went to the built-in conversion instead, which often failed
+- When a `@TypeConverter` method returns `null`, the test now gets `null`. Before, the built-in conversion took over. If your converter relied on that, parse the value in the converter
 
 ## [1.2.3] - 2026-12-08
 ### Changed

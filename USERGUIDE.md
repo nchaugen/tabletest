@@ -257,6 +257,8 @@ A custom converter method will be used when it:
 
 There is no specific naming pattern for custom converter methods, any method fulfilling the requirements above will be considered.
 
+The test gets the value that the converter returns, also when it is `null`. The built-in conversion does not take over, so a converter must handle every value of its type in the table.
+
 For backwards compatibility, a method fulfilling requirements 2–4 but missing the `@TypeConverter` annotation can still be selected as a converter, with a deprecation warning. When both an annotated and one or more non-annotated methods match, the annotated method is selected. Non-annotated converter methods will not be supported in a future version.
 
 Having selected a custom converter method with a return type matching the test parameter type, TableTest will consider if the value matches the parameter type of the converter method. If it doesn't, TableTest will recursively attempt to convert the value to match the parameter type using the same mechanism.
