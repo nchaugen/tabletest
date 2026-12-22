@@ -28,6 +28,8 @@ import static org.tabletest.junit.ParameterTypeAnalyzer.typeStackOf;
  * Provides information about the parameter type, including generic type arguments.
  */
 public class ParameterType {
+    static final ParameterType OBJECT = new ParameterType(Collections.singletonList(Object.class));
+
     private final List<? extends Class<?>> typeStack;
 
     public ParameterType(List<? extends Class<?>> typeStack) {
@@ -89,6 +91,15 @@ public class ParameterType {
 
     public boolean isPrimitive() {
         return typeStack.size() == 1 && typeStack.get(0).isPrimitive();
+    }
+
+    /**
+     * @return true if the type can hold any value: it is Object, or the test states no type, as for
+     * the elements of a {@code List<?>} or of a list inside an Object. Kotlin compiles
+     * {@code List<Any?>} to {@code List<?>}.
+     */
+    boolean isAnyType() {
+        return typeStack.isEmpty() || typeStack.get(0) == Object.class;
     }
 
     public boolean isSet() {

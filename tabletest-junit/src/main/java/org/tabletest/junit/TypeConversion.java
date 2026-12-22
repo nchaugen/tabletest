@@ -46,7 +46,8 @@ public class TypeConversion {
 
     /**
      * Converts a parsed value to the target parameter type using a type converter if available,
-     * otherwise falls back to JUnit conversion.
+     * otherwise falls back to JUnit conversion. A value for the type Object needs no conversion, so
+     * without a type converter it stays as it is.
      * <p>
      * Type converters will be looked for in the following order:
      * <ol>
@@ -88,7 +89,7 @@ public class TypeConversion {
             );
             return invokeTypeConverter(converter, converterInput, targetType);
         }
-        return fallbackToJUnitConversion(value, targetType, testClass);
+        return targetType.isAnyType() ? value : fallbackToJUnitConversion(value, targetType, testClass);
     }
 
     /**
@@ -232,7 +233,7 @@ public class TypeConversion {
     ) {
         List<Method> matchingMethods = Arrays.stream(converterClass.getMethods())
             .filter(TypeConversion::isTypeConverter)
-            .filter(it -> targetType.isAssignableFrom(it.getReturnType()))
+            .filter(it -> returnsTargetType(it, targetType))
             .collect(Collectors.toList());
 
         if (matchingMethods.size() > 1) {
@@ -243,6 +244,16 @@ public class TypeConversion {
         }
 
         return matchingMethods.stream().findFirst();
+    }
+
+    /**
+     * Decides if a method converts to the target type. Every type is assignable to Object, so a
+     * converter to Object must return exactly that type, and must be annotated.
+     */
+    private static boolean returnsTargetType(Method method, ParameterType targetType) {
+        return targetType.isAnyType()
+            ? method.getReturnType() == Object.class && method.isAnnotationPresent(TypeConverter.class)
+            : targetType.isAssignableFrom(method.getReturnType());
     }
 
     /**

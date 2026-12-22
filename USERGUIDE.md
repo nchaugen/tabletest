@@ -18,6 +18,7 @@ TableTest allows you to express how the system is expected to behave through mul
   - [Converter Search Strategy in Java](#converter-search-strategy-in-java)
   - [Converter Search Strategy in Kotlin](#converter-search-strategy-in-kotlin)
   - [Overriding Built-In Conversion](#overriding-built-in-conversion)
+  - [Converting Values of Type Object](#converting-values-of-type-object)
 - [Additional Features](#additional-features)
   - [Scenario Names](#scenario-names)
   - [Null Values](#null-values)
@@ -369,6 +370,34 @@ public static LocalDate parseLocalDate(String input) {
     };
 }
 ```
+
+### Converting Values of Type Object
+Where a test declares the type `Object` (`Any` in Kotlin), or no type, as in `List<?>`, a value is text, because text fits any such type. This is common for data of mixed types, such as `Map<String, Object>`. To give the values other types, write a custom converter that returns exactly `Object`:
+
+```java
+@TableTest("""
+    Scenario     | Input                                 | Json?
+    Empty map    | [:]                                   | '{}'
+    Single entry | [name: Ada]                           | '{"name":"Ada"}'
+    Mixed types  | [name: <null>, visits: 3, vip: <yes>] | '{"name":null,"visits":3,"vip":true}'
+    """)
+void writesJson(Map<String, Object> input, String json) {
+    assertEquals(json, toJson(input));
+}
+
+@TypeConverter
+public static Object toObject(String value) {
+    return switch (value) {
+        case "<null>" -> null;
+        case "<yes>" -> true;
+        default -> value.matches("\\d+") ? Integer.valueOf(value) : value;
+    };
+}
+```
+
+The converter gets each single value, also inside nested lists, sets and maps. The notation, such as `<null>`, is your own. Values of all other types keep their own conversion.
+
+Use the real type where there is one. In Kotlin, declare `Map<String, Any?>` when a value can be `null`.
 
 
 ## Additional Features

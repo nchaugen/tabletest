@@ -121,12 +121,12 @@ public class ParameterTypeConverter {
             if (value instanceof List<?>) return convertList((List<?>) value, targetType, testClass, convertingTargets);
             if (value instanceof Set<?>) return convertSet((Set<?>) value, targetType, testClass, convertingTargets);
             if (value instanceof Map<?, ?>) return convertMap((Map<?, ?>) value, targetType, testClass, convertingTargets);
-            return value;
+            if (!targetType.isAnyType()) return value;
         }
 
         return TypeConversion.convert(
             value,
-            targetType,
+            targetType.isAnyType() ? ParameterType.OBJECT : targetType,
             testClass,
             convertingTargets,
             (Parameter parameter, Set<Class<?>> nowConverting) ->
