@@ -100,7 +100,10 @@ public class TableParser {
     private static Row parseRow(String line, boolean keepQuotes) {
         ParseResult parsedRow = RowParser.parse(line);
         if (parsedRow.isIncomplete()) {
-            throw new TableTestParseException("Failed to parse `" + parsedRow.rest() + "` in row `" + line + "`");
+            throw new TableTestParseException("Failed to parse `" + parsedRow.rest() + "` in row `" + line + "`"
+                + (BracketedPipe.isIn(parsedRow.rest())
+                ? ". Quote the value with a `|` inside the brackets, as in `['a | b']`"
+                : ""));
         }
         return new Row(parsedRow.captures().stream()
             .map(v -> unwrapValue(v, keepQuotes))

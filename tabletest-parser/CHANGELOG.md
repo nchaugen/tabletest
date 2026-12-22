@@ -4,6 +4,7 @@
 ### Added
 - `Row.knownIssue()`: the known issue that a `// @known-issue: reason` comment on the line above a data row states
 ### Changed
+- The parse error for an unquoted `|` inside a list, set or map now names the pipe and says to quote the value
 - A `// @known-issue` comment with no data row on the next line is now a parse error
 
 ## [1.3.0] - 2026-11-30

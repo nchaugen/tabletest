@@ -87,15 +87,19 @@ public class RowGrammarTest {
     @Description("""
             Brackets and braces do not protect a pipe. Only quotes do.
 
-            The pipe splits the row inside the collection and leaves an unbalanced fragment. The
-            parser therefore names the whole row, not the pipe. To keep a pipe inside a
-            collection, quote the element: ['a | b'].
+            The pipe splits the row inside the collection, so the collection has no end. The error
+            message names the pipe when the brackets close after it.
             """)
     @TableTest("""
-        Scenario                     | Row          | Error message?
-        Unquoted pipe in a list      | "[a | b]"    | "Failed to parse `[a | b]` in row `[a | b]`"
-        Unquoted pipe in a set       | "{a | b}"    | "Failed to parse `{a | b}` in row `{a | b}`"
-        Unquoted pipe in a map value | "[k: a | b]" | "Failed to parse `[k: a | b]` in row `[k: a | b]`"
+        Scenario                       | Row                | Error message?
+        Unquoted pipe in a list        | "[a | b]"          | "Failed to parse `[a | b]` in row `[a | b]`. Quote the value with a `|` inside the brackets, as in `['a | b']`"
+        Unquoted pipe in a set         | "{a | b}"          | "Failed to parse `{a | b}` in row `{a | b}`. Quote the value with a `|` inside the brackets, as in `['a | b']`"
+        Unquoted pipe in a map value   | "[k: a | b]"       | "Failed to parse `[k: a | b]` in row `[k: a | b]`. Quote the value with a `|` inside the brackets, as in `['a | b']`"
+        Unquoted pipe in a nested list | "[[x], [a | b]]"   | "Failed to parse `[[x], [a | b]]` in row `[[x], [a | b]]`. Quote the value with a `|` inside the brackets, as in `['a | b']`"
+        Pipe after an apostrophe       | "[it's | b]"       | "Failed to parse `[it's | b]` in row `[it's | b]`. Quote the value with a `|` inside the brackets, as in `['a | b']`"
+        Bracket that never closes      | "[a | b"           | "Failed to parse `[a | b` in row `[a | b`"
+        Next cell closes its own list  | "[a | [b]"         | "Failed to parse `[a | [b]` in row `[a | [b]`"
+        Quoted pipe, missing element   | "['a | b',]"       | "Failed to parse `['a | b',]` in row `['a | b',]`"
         """)
     void shouldRejectUnquotedPipeInsideCollection(String row, String expectedErrorMessage) {
         TableTestParseException actualException = assertThrows(
