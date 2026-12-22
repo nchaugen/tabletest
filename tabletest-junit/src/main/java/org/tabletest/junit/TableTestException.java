@@ -41,6 +41,16 @@ public class TableTestException extends ParameterResolutionException {
         );
     }
 
+    static String typeConverterReturnedNull(Method converter, Object value, ParameterType targetType) {
+        return String.format(
+            "Type converter %s.%s() returned null for \"%s\", but null cannot be assigned to primitive type %s",
+            converter.getDeclaringClass().getTypeName(),
+            converter.getName(),
+            value,
+            targetType.name()
+        );
+    }
+
     static String typeConverterFailed(
         Method converter,
         Object value,

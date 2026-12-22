@@ -316,7 +316,11 @@ public class TypeConversion {
         ParameterType targetType
     ) {
         try {
-            return converter.invoke(null, value);
+            Object converted = converter.invoke(null, value);
+            if (converted == null && targetType.isPrimitive()) {
+                throw new TableTestException(typeConverterReturnedNull(converter, value, targetType));
+            }
+            return converted;
         } catch (IllegalAccessException | InvocationTargetException cause) {
             throw new TableTestException(typeConverterFailed(converter, value, targetType), cause);
         }
