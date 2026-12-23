@@ -1,8 +1,53 @@
 """Guard release selection, including milestones, release candidates and reruns."""
 
+import io
 import unittest
+from contextlib import redirect_stderr
+from unittest.mock import patch
+from urllib.error import HTTPError, URLError
 
-from junit_releases import CACHE_PREFIX, select_versions
+from junit_releases import CACHE_PREFIX, METADATA_URLS, RETRY_DELAYS, fetch_metadata, select_versions
+
+CENTRAL, MIRROR = METADATA_URLS
+
+
+class MetadataFetchTest(unittest.TestCase):
+    def fetch_with(self, *answers):
+        """Fetch while the servers give these answers. Keep the addresses asked and the seconds waited."""
+        self.asked, self.waited = [], []
+        remaining = iter(answers)
+
+        def answer(url, timeout):
+            self.asked.append(url)
+            response = next(remaining)
+            if isinstance(response, Exception):
+                raise response
+            return io.BytesIO(response)
+
+        with patch("junit_releases.urllib.request.urlopen", answer), \
+                patch("junit_releases.time.sleep", self.waited.append), redirect_stderr(io.StringIO()):
+            return fetch_metadata()
+
+    def test_asks_only_maven_central_when_it_answers(self):
+        self.assertEqual(self.fetch_with(b"central"), b"central")
+        self.assertEqual(self.asked, [CENTRAL])
+
+    def test_asks_the_mirror_at_once_when_maven_central_fails(self):
+        for failure in (refusal(429), refusal(503), URLError("reset"), TimeoutError()):
+            with self.subTest(failure=failure):
+                self.assertEqual(self.fetch_with(failure, b"mirror"), b"mirror")
+                self.assertEqual(self.asked, [CENTRAL, MIRROR])
+                self.assertEqual(self.waited, [])
+
+    def test_waits_and_asks_again_when_both_fail(self):
+        self.assertEqual(self.fetch_with(refusal(429), refusal(503), b"central"), b"central")
+        self.assertEqual(self.asked, [CENTRAL, MIRROR, CENTRAL])
+        self.assertEqual(self.waited, [RETRY_DELAYS[0]])
+
+    def test_fails_when_both_keep_failing(self):
+        with self.assertRaises(HTTPError):
+            self.fetch_with(*[refusal(429)] * 2 * (len(RETRY_DELAYS) + 1))
+        self.assertEqual(self.waited, list(RETRY_DELAYS))
 
 
 class ReleaseSelectionTest(unittest.TestCase):
@@ -45,6 +90,10 @@ class ReleaseSelectionTest(unittest.TestCase):
 
     def test_final_release_is_newer_than_its_milestone_baseline(self):
         self.assertEqual(select_versions(["6.2.0-M1", "6.2.0"], "6.2.0-M1"), ["6.2.0"])
+
+
+def refusal(status):
+    return HTTPError(CENTRAL, status, "refused", None, None)
 
 
 if __name__ == "__main__":

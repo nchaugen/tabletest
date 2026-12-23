@@ -4,13 +4,36 @@ import argparse
 import json
 import os
 import re
+import sys
+import time
 import urllib.request
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
-METADATA_URL = "https://repo.maven.apache.org/maven2/org/junit/jupiter/junit-jupiter/maven-metadata.xml"
+METADATA_URLS = tuple(repository + "/org/junit/jupiter/junit-jupiter/maven-metadata.xml" for repository in (
+    "https://repo.maven.apache.org/maven2",
+    # Google's mirror of Maven Central. Central can block a runner for minutes (HTTP 429),
+    # because runners share their addresses with other projects.
+    "https://maven-central.storage-download.googleapis.com/maven2",
+))
+RETRY_DELAYS = (5, 10, 20, 40)
 CACHE_PREFIX = "junit-release-v1-"
 VERSION = re.compile(r"(\d+)\.(\d+)\.(\d+)(?:-(M|RC)([1-9]\d*))?")
+
+
+def fetch_metadata():
+    """Read the metadata from the first repository that answers. Raise the last failure when none does."""
+    for delay in (*RETRY_DELAYS, None):
+        for url in METADATA_URLS:
+            try:
+                with urllib.request.urlopen(url, timeout=10) as response:
+                    return response.read()
+            except OSError as error:
+                failure = error
+                print(f"{url}: {error}", file=sys.stderr, flush=True)
+        if delay is None:
+            raise failure
+        time.sleep(delay)
 
 
 def version_key(version):
@@ -50,11 +73,7 @@ def main():
         raise ValueError(f"No version.junit property in {args.pom}")
     versions = []
     if not args.version:
-        if args.metadata:
-            metadata = args.metadata.read_bytes()
-        else:
-            with urllib.request.urlopen(METADATA_URL, timeout=30) as response:
-                metadata = response.read()
+        metadata = args.metadata.read_bytes() if args.metadata else fetch_metadata()
         versions = [element.text for element in ET.fromstring(metadata).findall("./versioning/versions/version")]
     selected = select_versions(
         versions, baseline, set(args.tested_keys.read_text().splitlines()), args.version
