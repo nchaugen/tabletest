@@ -22,14 +22,15 @@ import org.junit.jupiter.api.extension.ExtensionContext.Store;
 /**
  * States the table row of a test case for other JUnit extensions, in the store of the test method.
  * <p>
- * The namespace, the key and the type of the value are a contract with those extensions, and the
- * user guide has them. They are plain names and an {@code Integer}, because an extension can run
- * in another class loader and then has its own copy of each TableTest class.
+ * The namespace, the keys and the type of the values are a contract with those extensions, and the
+ * user guide has them. They are plain names and {@code Integer} values, because an extension can
+ * run in another class loader and then has its own copy of each TableTest class.
  */
 final class StatedRows {
 
     private static final Namespace NAMESPACE = Namespace.create("org.tabletest");
     private static final String ROW_KEY = "row:";
+    private static final String CASES_OF_ROW_KEY = "row-cases:";
 
     private final Store store;
 
@@ -44,8 +45,10 @@ final class StatedRows {
     /**
      * @param invocationNumber the number that JUnit gives the invocation of the test case, from 1
      * @param row              the position of the data row in its table, from 1
+     * @param casesOfRow       the number of test cases that the row gives
      */
-    void state(int invocationNumber, int row) {
+    void state(int invocationNumber, int row, int casesOfRow) {
         store.put(ROW_KEY + invocationNumber, row);
+        store.put(CASES_OF_ROW_KEY + invocationNumber, casesOfRow);
     }
 }

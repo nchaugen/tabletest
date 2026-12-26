@@ -233,7 +233,7 @@ public class TableTestArgumentsProvider {
             .map(values -> toArguments(values, row, parameters))
             .collect(toList());
         return cases.stream()
-            .map(arguments -> new TestCase(arguments, position, knownIssueOf(row), cases.size() > 1));
+            .map(arguments -> new TestCase(arguments, position, knownIssueOf(row), cases.size()));
     }
 
     private static Arguments toArguments(List<?> values, Row row, Parameter[] parameters) {

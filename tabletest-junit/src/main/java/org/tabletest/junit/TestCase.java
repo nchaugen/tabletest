@@ -28,19 +28,19 @@ final class TestCase {
     private final Arguments arguments;
     private final int row;
     private final KnownIssue knownIssue;
-    private final boolean sharesRow;
+    private final int casesOfRow;
 
     /**
      * @param arguments  the arguments of the invocation
      * @param row        the position of the data row in its table, from 1
      * @param knownIssue the known issue that the row states, if any
-     * @param sharesRow  whether the value sets of the row give more cases than this one
+     * @param casesOfRow the number of cases that the row gives: more than one with a value set
      */
-    TestCase(Arguments arguments, int row, Optional<KnownIssue> knownIssue, boolean sharesRow) {
+    TestCase(Arguments arguments, int row, Optional<KnownIssue> knownIssue, int casesOfRow) {
         this.arguments = arguments;
         this.row = row;
         this.knownIssue = knownIssue.orElse(null);
-        this.sharesRow = sharesRow;
+        this.casesOfRow = casesOfRow;
     }
 
     Arguments arguments() {
@@ -55,7 +55,12 @@ final class TestCase {
         return Optional.ofNullable(knownIssue);
     }
 
+    int casesOfRow() {
+        return casesOfRow;
+    }
+
+    /** Whether the value sets of the row give more cases than this one. */
     boolean sharesRow() {
-        return sharesRow;
+        return casesOfRow > 1;
     }
 }

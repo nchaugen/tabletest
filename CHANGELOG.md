@@ -2,7 +2,7 @@
 
 ## [Unreleased]
 ### Added
-- Another JUnit extension can read which data row a test case comes from, so a reporting tool can show the result of each row. See [Row of a Test Case for Other Extensions](https://github.com/nchaugen/tabletest/blob/main/USERGUIDE.md#row-of-a-test-case-for-other-extensions)
+- Another JUnit extension can read which data row a test case comes from, and how many test cases the row gives, so a reporting tool can show the result of each row. See [Row of a Test Case for Other Extensions](https://github.com/nchaugen/tabletest/blob/main/USERGUIDE.md#row-of-a-test-case-for-other-extensions)
 
 ## [1.3.0] - 2026-12-22
 ### Added

@@ -710,15 +710,16 @@ private static class PersonConverter implements ArgumentConverter {
 ```
 
 ### Row of a Test Case for Other Extensions
-TableTest states the data row that each test case comes from, so that another JUnit extension can read it. A reporting tool can then show the result of a row, also when a [value set](#value-sets) gives the row several test cases.
+TableTest states the data row that each test case comes from, and how many test cases that row gives, so that another JUnit extension can read them. A reporting tool can then show the result of a row, also when a [value set](#value-sets) gives the row several test cases.
 
-The row is in the store of the test method:
+Both values are in the store of the test method, in the namespace `Namespace.create("org.tabletest")`:
 
-| | |
+| Key | Value |
 |---|---|
-| Namespace | `Namespace.create("org.tabletest")` |
-| Key | `row:` and the number of the invocation, such as `row:3` |
-| Value | An `Integer`: the position of the data row in its table, from 1 |
+| `row:` and the number of the invocation, such as `row:3` | An `Integer`: the position of the data row in its table, from 1 |
+| `row-cases:` and the number of the invocation, such as `row-cases:3` | An `Integer`: the number of test cases that this row gives |
+
+In a row with a value set of two numbers, each of its two test cases has the same `row` and a `row-cases` of 2. Two values that convert to one, such as `{0xF, 15}` for a number, are one test case.
 
 ```java
 class RowLogger implements TestWatcher {
@@ -741,7 +742,7 @@ Read the store of the test method, which is the parent of the context of a test 
 
 A comment line and a blank line are no data rows. The names and the `Integer` are plain on purpose: an extension can run in another class loader, as with Quarkus, and no TableTest class is then shared.
 
-A test case has no stated row, and the value is `null`, when:
+A test case has no stated row, and both values are `null`, when:
 
 - another source of test cases stands above `@TableTest`, such as `@MethodSource`, because its cases move the numbers. Put `@TableTest` first;
 - its table comes from the deprecated `io.github.nchaugen.tabletest.junit.TableTest` annotation;

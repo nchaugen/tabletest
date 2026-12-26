@@ -28,7 +28,8 @@ import static org.junit.platform.engine.discovery.DiscoverySelectors.selectMetho
 @Description("""
         TableTest states the data row that each test case comes from, so that another JUnit
         extension can read it. The row is an `Integer` in the store of the test method, in the
-        namespace `org.tabletest`, with the key `row:` and the number of the test case.
+        namespace `org.tabletest`, with the key `row:` and the number of the test case. The key
+        `row-cases:` and the same number has the number of test cases that this row gives.
         """)
 public class JavaStatedRowTest {
 
@@ -38,19 +39,24 @@ public class JavaStatedRowTest {
             row holds 18. A `Set` parameter gets each value as a set of its own.
             """)
     @TableTest("""
-        Scenario                           | Above The Second Row       | Second Row  | Parameter    | Row Of Each Case?
-        One value                          |                            | 15          | int          | [1: 1, 2: 2, 3: 3]
-        Set of two values                  |                            | "{15, 17}"  | int          | [1: 1, 2: 2, 3: 2, 4: 3]
-        Two values that are one number     |                            | "{0xF, 15}" | int          | [1: 1, 2: 2, 3: 3]
-        Set that the parameter takes whole |                            | "{15, 17}"  | Set<Integer> | [1: 1, 2: 2, 3: 3]
-        Lines that are no data rows        | a comment and a blank line | 15          | int          | [1: 1, 2: 2, 3: 3]
+        Scenario                           | Above The Second Row       | Second Row  | Parameter    | Row Of Each Case?        | Cases Of Each Row?
+        One value                          |                            | 15          | int          | [1: 1, 2: 2, 3: 3]       | [1: 1, 2: 1, 3: 1]
+        Set of two values                  |                            | "{15, 17}"  | int          | [1: 1, 2: 2, 3: 2, 4: 3] | [1: 1, 2: 2, 3: 1]
+        Two values that are one number     |                            | "{0xF, 15}" | int          | [1: 1, 2: 2, 3: 3]       | [1: 1, 2: 1, 3: 1]
+        Set that the parameter takes whole |                            | "{15, 17}"  | Set<Integer> | [1: 1, 2: 2, 3: 3]       | [1: 1, 2: 1, 3: 1]
+        Lines that are no data rows        | a comment and a blank line | 15          | int          | [1: 1, 2: 2, 3: 3]       | [1: 1, 2: 1, 3: 1]
         """)
     void statesTheRowOfEachTestCase(
-        String aboveTheSecondRow, String secondRow, String parameter, Map<String, Integer> rowOfEachCase
+        String aboveTheSecondRow,
+        String secondRow,
+        String parameter,
+        Map<String, Integer> rowOfEachCase,
+        Map<String, Integer> casesOfEachRow
     ) {
         String table = ThreeRows.TABLES.get(Arrays.asList(aboveTheSecondRow, secondRow, parameter));
 
         assertEquals(rowOfEachCase, statedRowsOf(ThreeRows.class, table));
+        assertEquals(casesOfEachRow, RowReader.CASES_OF_ROWS.get(table));
     }
 
     @DisplayName("Leaves a table below another source without rows")
@@ -91,6 +97,7 @@ public class JavaStatedRowTest {
             .findFirst()
             .orElseThrow(() -> new AssertionError("No table is named " + methodName));
         RowReader.ROWS.remove(methodName);
+        RowReader.CASES_OF_ROWS.remove(methodName);
 
         EngineTestKit.engine("junit-jupiter")
             .selectors(selectMethod(testClass, method))
@@ -105,16 +112,30 @@ public class JavaStatedRowTest {
     static class RowReader implements TestWatcher {
 
         static final Map<String, Map<String, Integer>> ROWS = new ConcurrentHashMap<>();
+        static final Map<String, Map<String, Integer>> CASES_OF_ROWS = new ConcurrentHashMap<>();
 
         @Override
         public void testSuccessful(ExtensionContext context) {
             ExtensionContext method = context.getParent().orElseThrow();
+            String table = method.getRequiredTestMethod().getName();
             String number = UniqueId.parse(context.getUniqueId()).getLastSegment().getValue().substring(1);
-            Integer row = method.getStore(Namespace.create("org.tabletest")).get("row:" + number, Integer.class);
+            ExtensionContext.Store store = method.getStore(Namespace.create("org.tabletest"));
+            Integer row = store.get("row:" + number, Integer.class);
+            Integer casesOfRow = store.get("row-cases:" + number, Integer.class);
             if (row != null) {
-                ROWS.computeIfAbsent(method.getRequiredTestMethod().getName(), name -> new ConcurrentHashMap<>())
-                    .put(number, row);
+                ROWS.computeIfAbsent(table, name -> new ConcurrentHashMap<>()).put(number, row);
             }
+            if (casesOfRow != null) {
+                CASES_OF_ROWS.computeIfAbsent(table, name -> new ConcurrentHashMap<>())
+                    .merge(String.valueOf(row), casesOfRow, RowReader::sameForEachCaseOfARow);
+            }
+        }
+
+        private static Integer sameForEachCaseOfARow(Integer stated, Integer statedAgain) {
+            if (!stated.equals(statedAgain)) {
+                throw new AssertionError("Two cases of one row state " + stated + " and " + statedAgain + " cases");
+            }
+            return stated;
         }
     }
 

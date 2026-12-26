@@ -63,7 +63,7 @@ final class TestCases {
      */
     synchronized void addWithStatedRow(TestCase testCase) {
         cases.add(testCase);
-        statedRows.state(cases.size(), testCase.row());
+        statedRows.state(cases.size(), testCase.row(), testCase.casesOfRow());
     }
 
     /** The case that runs in an invocation context, or empty when it does not come from a table. */
