@@ -28,6 +28,7 @@ import java.lang.reflect.Parameter;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Optional;
+import java.util.function.BiConsumer;
 import java.util.stream.IntStream;
 import java.util.stream.Stream;
 
@@ -78,11 +79,33 @@ public class TableTestArgumentsProvider {
      * @throws TableTestException if unable to provide an argument
      */
     public static Stream<? extends Arguments> provideArgumentsForInput(ExtensionContext context, String input) {
+        return provideArguments(context, input, TestCases::add);
+    }
+
+    /**
+     * Provides the arguments of the table of {@link TableTest}, and states the row of each test
+     * case for other extensions: see {@link StatedRows}.
+     * <p>
+     * See {@link #provideArgumentsForInput(ExtensionContext, String)} for the table semantics.
+     */
+    static Stream<? extends Arguments> provideArgumentsWithStatedRows(ExtensionContext context, String input) {
+        return provideArguments(
+            context,
+            input,
+            hasOnlyTablesAbove(context.getRequiredTestMethod()) ? TestCases::addWithStatedRow : TestCases::add
+        );
+    }
+
+    private static Stream<? extends Arguments> provideArguments(
+        ExtensionContext context,
+        String input,
+        BiConsumer<TestCases, TestCase> addCase
+    ) {
         Table table = TableParser.parse(input);
         refuseMarkersBelowAnotherSource(table, context.getRequiredTestMethod());
         TestCases testCases = TestCases.of(context);
         return testCasesOf(context.getRequiredTestMethod(), table)
-            .peek(testCases::add)
+            .peek(testCase -> addCase.accept(testCases, testCase))
             .map(TestCase::arguments);
     }
 
@@ -120,11 +143,27 @@ public class TableTestArgumentsProvider {
             .isPresent();
     }
 
+    /**
+     * The number of a case of the table of {@link TableTest} is known when only tables stand above
+     * it: JUnit takes the cases from the sources in the order of the annotations, and the cases of
+     * a table are known.
+     */
+    private static boolean hasOnlyTablesAbove(Method testMethod) {
+        List<Class<?>> sources = findRepeatableAnnotations(testMethod, ArgumentsSource.class).stream()
+            .map(ArgumentsSource::value)
+            .collect(toList());
+        int table = sources.indexOf(TableArgumentsProvider.class);
+        return table >= 0 && TABLE_SOURCES.containsAll(sources.subList(0, table));
+    }
+
     private static Stream<TestCase> testCasesOf(Method testMethod, Table table) {
         Parameter[] parameters = resolveParameters(testMethod, table.columnCount());
         validateRowWidths(table);
 
-        return table.map(row -> toTestCases(row, parameters));
+        List<Row> rows = table.rows();
+        return IntStream.range(0, rows.size())
+            .boxed()
+            .flatMap(index -> toTestCases(rows.get(index), index + 1, parameters));
     }
 
     /**
@@ -178,10 +217,11 @@ public class TableTestArgumentsProvider {
      * `@Scenario` will be used as the name.
      *
      * @param row        The row of data from the table
+     * @param position   The position of the row among the data rows of the table, from 1
      * @param parameters The method parameters defining the expected types
      * @return Stream of test cases containing the converted values
      */
-    private static Stream<TestCase> toTestCases(Row row, Parameter[] parameters) {
+    private static Stream<TestCase> toTestCases(Row row, int position, Parameter[] parameters) {
 
         Row dataRow = row.skipFirstIf(hasUndeclaredColumn(row, parameters)); // first column is scenario name by convention
         List<Object> convertedValues = dataRow
@@ -192,7 +232,8 @@ public class TableTestArgumentsProvider {
         List<Arguments> cases = generateValueCombinations(convertedValues, parameters, 0)
             .map(values -> toArguments(values, row, parameters))
             .collect(toList());
-        return cases.stream().map(arguments -> new TestCase(arguments, knownIssueOf(row), cases.size() > 1));
+        return cases.stream()
+            .map(arguments -> new TestCase(arguments, position, knownIssueOf(row), cases.size() > 1));
     }
 
     private static Arguments toArguments(List<?> values, Row row, Parameter[] parameters) {

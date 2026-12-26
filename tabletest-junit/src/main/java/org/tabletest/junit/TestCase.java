@@ -26,22 +26,29 @@ import java.util.Optional;
 final class TestCase {
 
     private final Arguments arguments;
+    private final int row;
     private final KnownIssue knownIssue;
     private final boolean sharesRow;
 
     /**
      * @param arguments  the arguments of the invocation
+     * @param row        the position of the data row in its table, from 1
      * @param knownIssue the known issue that the row states, if any
      * @param sharesRow  whether the value sets of the row give more cases than this one
      */
-    TestCase(Arguments arguments, Optional<KnownIssue> knownIssue, boolean sharesRow) {
+    TestCase(Arguments arguments, int row, Optional<KnownIssue> knownIssue, boolean sharesRow) {
         this.arguments = arguments;
+        this.row = row;
         this.knownIssue = knownIssue.orElse(null);
         this.sharesRow = sharesRow;
     }
 
     Arguments arguments() {
         return arguments;
+    }
+
+    int row() {
+        return row;
     }
 
     Optional<KnownIssue> knownIssue() {

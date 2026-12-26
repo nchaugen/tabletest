@@ -21,7 +21,7 @@ import org.junit.jupiter.params.provider.Arguments;
 
 import java.util.stream.Stream;
 
-import static org.tabletest.junit.TableTestArgumentsProvider.provideArgumentsForInput;
+import static org.tabletest.junit.TableTestArgumentsProvider.provideArgumentsWithStatedRows;
 
 /**
  * Provides arguments for parameterized tests from tabular data defined in {@link TableTest} annotations.
@@ -57,7 +57,7 @@ public class TableArgumentsProvider extends AnnotationBasedArgumentsProvider<Tab
         String input = tableTest.resource().trim().isEmpty()
             ? String.join("\n", tableTest.value())
             : InputResolver.loadResource(tableTest.resource(), tableTest.encoding(), context.getRequiredTestClass());
-        return provideArgumentsForInput(context, input);
+        return provideArgumentsWithStatedRows(context, input);
     }
 
 }

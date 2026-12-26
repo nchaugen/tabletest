@@ -36,8 +36,10 @@ final class TestCases {
     private static final Pattern INVOCATION = Pattern.compile("\\[test-template-invocation:#(\\d+)]$");
 
     private final List<TestCase> cases = new CopyOnWriteArrayList<>();
+    private final StatedRows statedRows;
 
-    private TestCases() {
+    private TestCases(StatedRows statedRows) {
+        this.statedRows = statedRows;
     }
 
     /**
@@ -46,11 +48,22 @@ final class TestCases {
      */
     static TestCases of(ExtensionContext methodContext) {
         return methodContext.getStore(NAMESPACE)
-            .getOrComputeIfAbsent(TestCases.class, key -> new TestCases(), TestCases.class);
+            .getOrComputeIfAbsent(
+                TestCases.class, key -> new TestCases(StatedRows.of(methodContext)), TestCases.class
+            );
     }
 
-    void add(TestCase testCase) {
+    synchronized void add(TestCase testCase) {
         cases.add(testCase);
+    }
+
+    /**
+     * Adds a case whose number is known: no source of another kind gives cases before it. Other
+     * extensions can then read its row.
+     */
+    synchronized void addWithStatedRow(TestCase testCase) {
+        cases.add(testCase);
+        statedRows.state(cases.size(), testCase.row());
     }
 
     /** The case that runs in an invocation context, or empty when it does not come from a table. */
