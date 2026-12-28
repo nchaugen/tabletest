@@ -20,6 +20,8 @@ import org.tabletest.parser.Row;
 
 import java.lang.reflect.Executable;
 import java.lang.reflect.Method;
+import java.util.List;
+import java.util.Optional;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
@@ -57,9 +59,8 @@ public class TableTestException extends ParameterResolutionException {
         ParameterType targetType
     ) {
         return String.format(
-            "Failed to convert %s \"%s\" to type %s with type converter %s.%s()",
-            value.getClass().getTypeName(),
-            value,
+            "Failed to convert %s to type %s with type converter %s.%s()",
+            value == null ? "null" : String.format("%s \"%s\"", value.getClass().getTypeName(), value),
             targetType.name(),
             converter.getDeclaringClass().getTypeName(),
             converter.getName()
@@ -96,15 +97,25 @@ public class TableTestException extends ParameterResolutionException {
     static String fallbackJUnitConversionFailed(
         Object parsedValue,
         ParameterType targetType,
+        Optional<String> ignoredTypeConverter,
         Stream<Class<?>> typeConverterSearchPath
     ) {
         return String.format(
-            "Built-in conversion of value \"%s\" to type %s failed. " +
-                "Are you missing a type converter for this conversion? " +
+            "Built-in conversion of value \"%s\" to type %s failed. %s " +
                 "Locations searched for type converters: %s",
             parsedValue,
             targetType.name(),
+            ignoredTypeConverter.orElse("Are you missing a type converter for this conversion?"),
             typeConverterSearchPath.map(Class::getTypeName).collect(Collectors.joining(", "))
+        );
+    }
+
+    static String ignoredTypeConverter(Method method, List<String> reasons) {
+        return String.format(
+            "The @TypeConverter method %s.%s() is ignored: %s.",
+            method.getDeclaringClass().getTypeName(),
+            method.getName(),
+            String.join(", ", reasons)
         );
     }
 

@@ -24,6 +24,7 @@ import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
 import java.lang.reflect.Modifier;
 import java.lang.reflect.Parameter;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.HashSet;
@@ -278,10 +279,41 @@ public class TypeConversion {
      * @return true if public, static, and takes a single parameter; false otherwise
      */
     private static boolean isTypeConverter(Method method) {
-        return Modifier.isStatic(method.getModifiers())
-            && Modifier.isPublic(method.getModifiers())
-            && Modifier.isPublic(method.getDeclaringClass().getModifiers())
-            && method.getParameterCount() == 1;
+        return reasonsToIgnore(method).isEmpty();
+    }
+
+    /**
+     * Each requirement for a type converter that the method does not meet, in the words of an error message.
+     */
+    private static List<String> reasonsToIgnore(Method method) {
+        List<String> reasons = new ArrayList<>();
+        if (!Modifier.isPublic(method.getDeclaringClass().getModifiers())) reasons.add("the class is not public");
+        if (!Modifier.isPublic(method.getModifiers())) reasons.add("the method is not public");
+        if (!Modifier.isStatic(method.getModifiers())) reasons.add("the method is not static");
+        if (method.getParameterCount() != 1) reasons.add("the method does not have exactly one parameter");
+        return reasons;
+    }
+
+    /**
+     * Finds the first method that is annotated as a type converter to the target type, but that
+     * {@link #isTypeConverter} does not accept, and describes it for an error message.
+     */
+    private static Optional<String> ignoredTypeConverter(ParameterType targetType, Class<?> testClass) {
+        return typeConverterSearchPath(testClass)
+            .flatMap(TypeConversion::declaredMethodsOfClassAndSuperclasses)
+            .filter(it -> it.isAnnotationPresent(TypeConverter.class))
+            .filter(it -> returnsTargetType(it, targetType))
+            .filter(it -> !isTypeConverter(it))
+            .findFirst()
+            .map(it -> TableTestException.ignoredTypeConverter(it, reasonsToIgnore(it)));
+    }
+
+    private static Stream<Method> declaredMethodsOfClassAndSuperclasses(Class<?> type) {
+        if (type == null) return Stream.empty();
+        return Stream.concat(
+            Arrays.stream(type.getDeclaredMethods()),
+            declaredMethodsOfClassAndSuperclasses(type.getSuperclass())
+        );
     }
 
     private static final Set<Method> WARNED_CONVERTERS = ConcurrentHashMap.newKeySet();
@@ -335,7 +367,12 @@ public class TypeConversion {
             );
         } catch (ConversionException cause) {
             throw new TableTestException(
-                fallbackJUnitConversionFailed(value, targetType, typeConverterSearchPath(testClass)),
+                fallbackJUnitConversionFailed(
+                    value,
+                    targetType,
+                    ignoredTypeConverter(targetType, testClass),
+                    typeConverterSearchPath(testClass)
+                ),
                 cause
             );
         }

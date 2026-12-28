@@ -12,8 +12,8 @@ TableTest allows you to express how the system is expected to behave through mul
 - [Value Conversion](#value-conversion)
   - [Built-In Conversion](#built-in-conversion)
   - [Array Parameters](#array-parameters)
-  - [Custom Converters](#custom-converters)
-  - [Customer Converter Sources](#custom-converter-sources)
+  - [Custom Conversion](#custom-conversion)
+  - [Custom Converter Sources](#custom-converter-sources)
   - [Custom Converters in Kotlin](#custom-converters-in-kotlin)
   - [Converter Search Strategy in Java](#converter-search-strategy-in-java)
   - [Converter Search Strategy in Kotlin](#converter-search-strategy-in-kotlin)
@@ -256,6 +256,8 @@ A custom converter method will be used when it:
 4. Returns an object of the target parameter type
 5. Is the only `@TypeConverter` method matching the above criteria in the class
 
+A `@TypeConverter` method that does not meet requirements 2 and 3 is ignored. When the conversion then fails, the error names the method and says why.
+
 There is no specific naming pattern for custom converter methods, any method fulfilling the requirements above will be considered.
 
 The test gets the value that the converter returns, also when it is `null`. The built-in conversion does not take over, so a converter must handle every value of its type in the table.
@@ -440,7 +442,7 @@ public void testLeapYear(@Scenario String scenario, Year year, boolean expectedR
 ### Null Values
 Blank cells translate to `null` for all parameter types except primitives. For primitives, it will cause an exception as they cannot represent a `null` value.
 
-A blank cell never reaches a [custom converter](#custom-conversion), so a converter cannot give it another value. To let a converter supply defaults, write an empty value: `[:]`, `[]`, `{}` or `''`. A blank is not allowed inside a list, set or map. For a `null` there, use [a converter that returns `Object`](#converting-values-of-type-object).
+A blank cell never reaches a [custom converter](#custom-conversion), so a converter cannot give it another value. To let a converter supply defaults, write an empty value: `[:]`, `[]` or `''`. An empty set `{}` works only for a parameter that takes a set; elsewhere it is an [empty value set](#value-sets), which fails. A blank is not allowed inside a list, set or map. For a `null` there, use [a converter that returns `Object`](#converting-values-of-type-object).
 
 ```java
 @TableTest("""

@@ -3,6 +3,12 @@
 ## [Unreleased]
 ### Added
 - Another JUnit extension can read which data row a test case comes from, and how many test cases the row gives, so a reporting tool can show the result of each row. See [Row of a Test Case for Other Extensions](https://github.com/nchaugen/tabletest/blob/main/USERGUIDE.md#row-of-a-test-case-for-other-extensions)
+### Changed
+- When a conversion fails and the class has a `@TypeConverter` method that TableTest ignores, the error now names the method and says why, such as *the method is not static*
+### Fixed
+- A type converter that throws when it gets `null` from another converter now fails with an error that names it, instead of a `NullPointerException` from TableTest
+### Documented
+- An empty set `{}` never reaches a type converter for a parameter that does not take a set. The user guide said that it does
 
 ## [1.3.0] - 2026-12-22
 ### Added
