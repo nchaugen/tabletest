@@ -27,6 +27,20 @@ import static org.tabletest.junit.TableTestException.failedToReadExternalTable;
 public class InputResolver {
 
     /**
+     * Resolves the table of an annotation: the inline table, or the external file when it names one.
+     *
+     * @param value     The inline table
+     * @param resource  Path to the resource containing table data, or blank for the inline table
+     * @param encoding  Character encoding to use when reading the file
+     * @param testClass Class to use for resource resolution
+     * @return The table as a string
+     * @throws TableTestException if the resource cannot be found or read
+     */
+    public static String resolve(String value, String resource, String encoding, Class<?> testClass) {
+        return resource.trim().isEmpty() ? value : loadResource(resource, encoding, testClass);
+    }
+
+    /**
      * Loads table data from an external resource file.
      * <p>
      * Reads the content of the specified resource using the provided encoding

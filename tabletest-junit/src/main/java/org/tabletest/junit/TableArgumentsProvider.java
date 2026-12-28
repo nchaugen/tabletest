@@ -54,9 +54,12 @@ public class TableArgumentsProvider extends AnnotationBasedArgumentsProvider<Tab
      */
     @Override
     protected Stream<? extends Arguments> provideArguments(ExtensionContext context, TableTest tableTest) {
-        String input = tableTest.resource().trim().isEmpty()
-            ? String.join("\n", tableTest.value())
-            : InputResolver.loadResource(tableTest.resource(), tableTest.encoding(), context.getRequiredTestClass());
+        String input = InputResolver.resolve(
+            String.join("\n", tableTest.value()),
+            tableTest.resource(),
+            tableTest.encoding(),
+            context.getRequiredTestClass()
+        );
         return provideArgumentsWithStatedRows(context, input);
     }
 
