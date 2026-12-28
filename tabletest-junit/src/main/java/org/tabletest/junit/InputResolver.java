@@ -21,6 +21,7 @@ import java.io.InputStream;
 import java.io.InputStreamReader;
 
 import static java.util.stream.Collectors.joining;
+import static org.tabletest.junit.TableTestException.bothInlineTableAndResource;
 import static org.tabletest.junit.TableTestException.externalTableNotFound;
 import static org.tabletest.junit.TableTestException.failedToReadExternalTable;
 
@@ -34,9 +35,13 @@ public class InputResolver {
      * @param encoding  Character encoding to use when reading the file
      * @param testClass Class to use for resource resolution
      * @return The table as a string
-     * @throws TableTestException if the resource cannot be found or read
+     * @throws TableTestException if there is both an inline table and a resource, or if the
+     *                            resource cannot be found or read
      */
     public static String resolve(String value, String resource, String encoding, Class<?> testClass) {
+        if (!value.trim().isEmpty() && !resource.trim().isEmpty()) {
+            throw new TableTestException(bothInlineTableAndResource(resource));
+        }
         return resource.trim().isEmpty() ? value : loadResource(resource, encoding, testClass);
     }
 

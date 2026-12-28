@@ -4,6 +4,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.tabletest.junit.Description;
 import org.tabletest.junit.InputResolver;
 import org.tabletest.junit.TableTest;
+import org.tabletest.junit.TableTestException;
 import org.tabletest.reporter.junit.Lines;
 
 import java.util.List;
@@ -16,7 +17,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
         A table can live in a classpath resource file instead of the annotation:
         @TableTest(resource = "external.table", encoding = "UTF-8").
 
-        The first three rules below call the loading API with those same arguments. Their tables
+        The first four rules below call the loading API with those same arguments. Their tables
         can therefore show which paths resolve, what text the file's bytes become, and how loading
         fails.
 
@@ -93,6 +94,35 @@ public class JavaExternalTableTest {
             () -> InputResolver.loadResource(resourcePath, encoding, getClass())
         );
         assertEquals(expectedMessage, thrown.getMessage());
+    }
+
+    @DisplayName("Refuses an inline table together with a resource")
+    @Description("""
+            The two columns on the left hold the value and the resource of one @TableTest. A blank
+            cell is one that the annotation leaves out. A rule with no message uses its table.
+            """)
+    @TableTest("""
+        Scenario               | Inline table | Resource path  | Error message?
+        Only an inline table   | a            |                |
+        Only a resource        |              | external.table |
+        Both                   | a            | external.table | "@TableTest has both an inline table and the resource external.table, and it can run only one of them. Remove either value or resource"
+        Inline table of spaces | '  '         | external.table |
+        """)
+    void refuses_an_inline_table_together_with_a_resource(String inlineTable, String resourcePath, String message) {
+        assertEquals(message, failureOf(inlineTable, resourcePath));
+    }
+
+    private String failureOf(String inlineTable, String resourcePath) {
+        try {
+            InputResolver.resolve(orEmpty(inlineTable), orEmpty(resourcePath), "UTF-8", getClass());
+            return null;
+        } catch (TableTestException failure) {
+            return failure.getMessage();
+        }
+    }
+
+    private static String orEmpty(String value) {
+        return value == null ? "" : value;
     }
 
     @DisplayName("Runs a table loaded from a resource like an inline one")

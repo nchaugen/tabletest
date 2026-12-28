@@ -79,7 +79,8 @@ public @interface TableTest {
     String[] value() default {};
 
     /**
-     * The path of the resource containing the table data.
+     * The path of the resource containing the table data. A test cannot have both a resource and
+     * a {@link #value()}.
      */
     String resource() default "";
 

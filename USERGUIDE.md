@@ -566,6 +566,8 @@ A failure that comes after the test method is not covered: one from `@AfterEach`
 ### Table in External File
 As an alternative to specifying the table as a multi-line string in the annotation, you can load it from an external file using the `resource` attribute. The file is located as a resource relative to the test class and is typically stored in the test `resources` directory or one of its subdirectories.
 
+A test has either a table in the annotation or a `resource`. With both, it fails.
+
 By default, the file is assumed to use UTF-8 encoding. If your file uses a different encoding, specify it with the `encoding` attribute.
 
 ```java

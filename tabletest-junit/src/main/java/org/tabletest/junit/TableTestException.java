@@ -155,6 +155,14 @@ public class TableTestException extends ParameterResolutionException {
         );
     }
 
+    static String bothInlineTableAndResource(String resource) {
+        return String.format(
+            "@TableTest has both an inline table and the resource %s, and it can run only one of them. " +
+                "Remove either value or resource",
+            resource
+        );
+    }
+
     static String externalTableNotFound(String resource, Class<?> testClass) {
         return String.format(
             "External table file %s not found, searched the classpath relative to %s and from the root",
